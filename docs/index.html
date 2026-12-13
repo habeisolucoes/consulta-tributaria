@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700;800&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--roxo:#A625D6;--verde:#B3FA14;--escuro:#14101A;
+:root{color-scheme:light;--roxo:#A625D6;--verde:#B3FA14;--escuro:#14101A;
 --bg:light-dark(#F4F2F7,#14101A);--card:light-dark(#fff,#1E1726);--ink:light-dark(#14101A,#F1ECF6);--sub:light-dark(#5B5266,#B5AAC2);
 --linha:light-dark(#E2DCE9,#332A3D);--roxo-t:light-dark(#8A1AB5,#D89AF5);--ok:light-dark(#11703A,#7FE0A6);--alerta:light-dark(#9A4A00,#FFB566);--alerta-bg:light-dark(#FFF4E5,#2E2112);--ok-bg:light-dark(#E8F7EE,#142A1D)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -65,6 +65,27 @@ a.marca{color:#fff;text-decoration:none}
 .contador{background:#FFF4D6;color:#3D2E00;border-bottom:1px solid #F2D27A;padding-block:14px;font-size:15px}
 .contador b{display:block;font-size:16px;margin-bottom:2px}
 .contador-res{border:2px solid #E9B949;background:light-dark(#FFF8E5,#2E2610);color:inherit;padding:12px 14px;border-radius:12px;margin-top:16px;font-size:14.5px}
+.prod{border-bottom:1px solid var(--linha);padding-bottom:14px}
+.ncm-m{font-size:clamp(26px,4vw,34px);font-weight:800;color:var(--roxo-t)}
+.prod-d{font-size:18px;font-weight:600;line-height:1.3;margin-top:2px}
+.passo h2,.tit-res{font-size:19px;margin:20px 0 4px}
+.resumo{margin:10px 0 0;border:1px solid var(--linha);border-radius:12px;overflow:hidden}
+.resumo>div{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:4px 16px;padding:12px 14px;border-top:1px solid var(--linha)}
+.resumo>div:first-child{border-top:0}
+.resumo dt{color:var(--sub);font-size:14px;padding-top:3px}
+.resumo dd{margin:0;font-size:19px;font-weight:700;color:var(--roxo-t)}
+.resumo small{display:block;font-family:Geist,system-ui,sans-serif;font-weight:400;font-size:14px;color:var(--sub)}
+.resumo .conf{font-family:Geist,system-ui,sans-serif;font-size:16px;color:var(--alerta)}
+@media(max-width:560px){.resumo>div{grid-template-columns:minmax(0,1fr)}}
+.lnk{background:none;border:0;padding:0;min-height:0;color:var(--roxo-t);text-decoration:underline;font:500 14px Geist,system-ui,sans-serif;cursor:pointer}
+.alertas{margin:14px 0 0;padding-left:20px;font-size:14.5px;color:var(--alerta)}
+.alertas li{margin:4px 0}
+details.mais{margin-top:20px;border-top:1px solid var(--linha);padding-top:12px}
+details.mais>summary{cursor:pointer;font-weight:700;color:var(--roxo-t)}
+.passos{list-style:none;counter-reset:p;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0;padding:0}
+.passos li{counter-increment:p;background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:16px 18px;color:var(--sub)}
+.passos li::before{content:counter(p);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--roxo);color:#fff;font-weight:800;margin-right:10px}
+.passos b{color:var(--ink)}
 .aviso{border-left:4px solid var(--roxo);background:light-dark(#F7EEFC,#261A31);padding:12px 14px;border-radius:0 10px 10px 0;font-size:14px;margin-top:14px}
 .seg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .seg button{background:transparent;border:1px solid var(--linha);color:var(--ink);font-weight:500;font-size:14px;text-align:left;padding:8px 12px}
@@ -92,7 +113,7 @@ footer ul{margin:6px 0 0;padding-left:20px}
   <div class="topo"><a class="marca" href="https://www.habeis.net/"><i aria-hidden="true"></i>Hábeis Soluções</a><a class="volta" href="https://www.habeis.net/reforma-tributaria">← Reforma Tributária</a></div>
   <span class="selo">Consulta grátis</span>
   <h1>Consulte a tributação do seu produto</h1>
-  <p>Digite o <b>NCM</b> ou o <b>nome do produto</b>. Você vê o NCM oficial, o CEST, a substituição tributária em MG, o PIS/COFINS monofásico e o que muda com a Reforma (IBS/CBS), com o CSOSN e o CFOP para quem é do Simples Nacional.</p>
+  <p>Digite o <b>NCM</b> ou o <b>nome do produto</b> e veja como cadastrar no Simples Nacional em Minas Gerais.</p>
   <form id="f" autocomplete="off">
    <label for="q" class="sub" hidden>NCM ou descrição do produto</label>
    <input id="q" name="q" placeholder="Ex.: 2309.10.00 ou ração para cachorro 15 kg" aria-label="NCM ou descrição do produto">
@@ -107,22 +128,21 @@ footer ul{margin:6px 0 0;padding-left:20px}
   <div id="hist" aria-label="Consultas recentes"></div>
  </div>
 </header>
-<div class="band contador" role="note"><div class="in"><b>Antes de usar na nota fiscal, confirme com o seu contador.</b> Esta consulta é um apoio ao cadastro feito a partir das tabelas oficiais. Ela não substitui a análise do contador, que conhece a situação da sua empresa (regime, atividade, benefícios e regras do seu estado).</div></div>
+<div class="band contador" role="note"><div class="in"><b>Confirme sempre com o seu contador antes de emitir notas.</b> Esta consulta é um apoio ao cadastro, feito com as tabelas oficiais.</div></div>
 
 <main class="band">
  <div class="in">
   <div id="carga" class="card"><p>Carregando as tabelas oficiais…</p><div class="carreg"><i id="barra"></i></div><p class="sub" id="bytes"></p></div>
-  <div id="saida"></div>
+  <div id="saida"><ol class="passos"><li><b>Digite</b> o NCM ou o nome do produto</li><li><b>Escolha</b> a descrição que é o seu produto</li><li><b>Veja</b> CEST, CSOSN, CFOP, PIS/COFINS e IBS/CBS</li></ol></div>
  </div>
 </main>
 
 <footer class="band">
  <div class="in">
-  <strong>Ferramenta de apoio ao cadastro.</strong> Confira o resultado com o contador da empresa antes de emitir notas: a consulta não é orientação tributária individual. Ela cobre ICMS em Minas Gerais, PIS/COFINS e o IBS/CBS da Reforma. IPI, ICMS de outros estados e isenções estaduais não estão incluídos.
+  <strong>Ferramenta de apoio ao cadastro, não é orientação tributária individual.</strong> Cobre ICMS em Minas Gerais, PIS/COFINS e IBS/CBS. Não cobre IPI, ICMS de outros estados nem isenções estaduais.
   <div>As tabelas são atualizadas automaticamente a partir das fontes oficiais. Última atualização: <span id="gerado"></span>.</div>
   <div id="mudou"></div>
-  <div>Fontes:</div>
-  <ul id="fontes"></ul>
+  <details><summary style="cursor:pointer">Fontes oficiais usadas</summary><ul id="fontes"></ul></details>
  </div>
 </footer>
 
@@ -319,20 +339,59 @@ function render(){
    <div class="aviso">Na revenda, o PIS e a COFINS já foram pagos pelo fabricante. No PGDAS-D, marque a receita como <b>tributação monofásica</b> de PIS/COFINS, que sai do DAS. Se a empresa fabrica ou importa o produto, a regra é outra: fale com o contador.</div>`
   :`<p><span class="tag nao">Não é monofásico</span></p><p>PIS e COFINS são pagos normalmente dentro do DAS. Na nota, use o CST padrão que o contador definiu para o Simples (é comum 49 ou 99).</p>`;
  const ia=estado.ia&&estado.ia.ncm===n?`<div class="aviso"><span class="tag ia">Sugestão da IA</span> Confiança ${esc(estado.ia.confianca||'')}. ${esc(estado.ia.motivo||'')}${(estado.ia.perguntas||[]).length?`<br><b>Confirme:</b> ${estado.ia.perguntas.map(esc).join(' ')}`:''}</div>`:'';
+ const cfgR={retido:['500','5405','6404'],fab:['201 ou 202','5401','6401'],terc:['201 ou 202','5403','6403']}[estado.cenario];
+ const imune=IMUNE.some(p=>n.startsWith(p));
+ const escolhido=todos.find(x=>x.cest===c);
+ // linhas do resumo
+ let csosn,cfop;
+ if(sm.s==='st'){csosn=cfgR[0];cfop=`${cfgR[1]} <small>(outro estado: ${cfgR[2]})</small>`}
+ else if(sm.s==='ausente'||sm.s==='verificar'){csosn='<span class="conf">Confirmar com o contador</span>';cfop='<span class="conf">Confirmar com o contador</span>'}
+ else{csosn=imune?'300':'102';cfop='5102 <small>(revenda) · 5101 (fabricação própria)</small>'}
+ const rfTxt=princ.length?`Pode ter redução <small>${princ.map(i=>{const k=RC[i.cod];return esc(i.cod)+' – '+(k[1]==='410'?'imune':k[2]>=100?'alíquota zero':k[2]>0?'redução de '+String(k[2]).replace('.0','')+'%':'integral')}).join(' · ')}</small>`:'Normal <small>cClassTrib 000001 · CST 000</small>';
+ const alertas=[];
+ if(escolhido&&escolhido.antigo)alertas.push(AVISO_ANTIGO);
+ if(sm.s==='ausente')alertas.push('Este CEST não aparece na lista de substituição tributária de MG. Confirme com o contador se há ST.');
+ if(sm.s==='inaplicavel')alertas.push('O item está na lista de MG, mas com inaplicabilidade do regime de ST: não tem substituição tributária.');
+ if(mono.some(m=>/Somente/.test(m.cond)))alertas.push('O monofásico vale só para parte dos produtos deste NCM. Veja a condição nos detalhes.');
+ if(princ.some(i=>i.produto))alertas.push('A redução do IBS/CBS depende do produto (por exemplo, registro na Anvisa), não só do NCM.');
+ if(princ.length)alertas.push('A redução do IBS/CBS só vale se o produto for o descrito no anexo da lei (veja os detalhes).');
+ if(rf.seletivo)alertas.push('Produto do Imposto Seletivo a partir de 2027 (cobrado de quem fabrica ou importa).');
+ if(escala)alertas.push('Fabricante em escala industrial não relevante pode não ter ST neste item.');
+ const opS=x=>`<button class="op" data-cest="${esc(x.cest)}" aria-pressed="${x.cest===c}"><span class="cod">${esc(x.cest)}</span><div>${esc(x.desc)}</div>${x.antigo?`<div class="tag sim" style="margin-top:4px">${AVISO_ANTIGO}</div>`:''}</button>`;
+ const curto=cam.at(-1).d.length<30&&cam.length>1;
+ const passoCest=`<div class="passo"><h2>Qual destas descrições é o seu produto?</h2><p class="sub">O CEST e a substituição tributária dependem disso.</p>${cs.map(opS).join('')}${nenhum}
+   ${pp.length?`<details><summary class="sub" style="margin-top:10px;cursor:pointer">Só para venda porta a porta (${pp.length})</summary>${pp.map(opS).join('')}</details>`:''}</div>`;
+ const cenarios=sm.s==='st'?`<div class="passo"><h2>Como você vende este produto?</h2><p class="sub">Ele tem substituição tributária em MG.</p>
+   <div class="seg" role="group" aria-label="Situação da empresa">
+   <button data-cen="retido" aria-pressed="${estado.cenario==='retido'}">Compro com o ICMS-ST já pago (o mais comum)</button>
+   <button data-cen="fab" aria-pressed="${estado.cenario==='fab'}">Eu fabrico</button>
+   <button data-cen="terc" aria-pressed="${estado.cenario==='terc'}">Eu retenho o ST na venda</button></div></div>`:'';
+ const linha=(t,v)=>`<div><dt>${t}</dt><dd>${v}</dd></div>`;
+ const resumoHtml=pend?'':`${cenarios}<h2 class="tit-res">Como cadastrar no Simples Nacional (MG)</h2>
+  <dl class="resumo">
+   ${linha('CEST',c?`${esc(c)} <small>${esc(escolhido?escolhido.desc:'')}</small>${cs.length>1?' <button class="lnk" data-trocar="1">trocar</button>':''}`:`Sem CEST${cs.length?' <button class="lnk" data-trocar="1">trocar</button>':''}`)}
+   ${linha('CSOSN',csosn)}
+   ${linha('CFOP (venda em MG)',cfop)}
+   ${linha('PIS/COFINS',mono.length?'CST 04 – monofásico <small>separar como monofásico no PGDAS-D</small>':'CST padrão do contador <small>é comum 49 ou 99</small>')}
+   ${linha('IBS/CBS (a partir de 2027)',rfTxt)}
+  </dl>
+  ${sm.s==='st'&&estado.cenario==='retido'?'<p class="sub">No PGDAS-D, declare essa receita como <b>com substituição tributária</b>.</p>':''}
+  ${alertas.length?`<ul class="alertas">${alertas.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}`;
  $('#det').innerHTML=`<div class="card">
-  <div class="sub">NCM</div><div class="ncm-grande">${fmt(n)}</div>
-  <ul class="cam">${cam.map((x,i)=>`<li style="--n:${i}"><b>${esc(fmt(x.c))}</b>${esc(x.d)}</li>`).join('')}</ul>
+  <div class="prod"><span class="cod ncm-m">${fmt(n)}</span><div class="prod-d">${esc(curto?cam.at(-2).d.replace(/[.:;]$/,'')+' – '+cam.at(-1).d.toLowerCase():cam.at(-1).d)}</div>${curto?'':`<div class="sub">${esc(cam.at(-2)?cam.at(-2).d:'')}</div>`}</div>
   ${ia}
-  <div class="blocos">
-   <section><h3>CEST</h3>${cestHtml}</section>
-   <section><h3>ICMS no Simples (MG)</h3>${icms}</section>
-   <section><h3>PIS/COFINS</h3>${monoHtml}</section>
-   <section><h3>Reforma Tributária (IBS/CBS)</h3>${reformaHtml}</section>
-  </div>
-  <h3>Antes de cadastrar</h3>
-  <div class="contador-res" role="note"><b>Confirme com o seu contador antes de emitir notas.</b> O resultado vem das tabelas oficiais, mas o enquadramento certo depende da descrição exata do produto e da situação da sua empresa.</div>
-  <ul class="chk"><li>A descrição do NCM${cs.length?' e a do CEST':''} combinam com o produto?</li><li>O NCM é o mesmo da nota do fornecedor? Se for diferente, confirme com ele.</li><li>Na dúvida, valide com o contador antes de emitir notas.</li></ul>
-  <div class="acoes"><button id="copiar" type="button">Copiar resumo</button><span id="copiado" class="sub" role="status"></span></div>
+  ${pend?passoCest:resumoHtml}
+  <div class="contador-res" role="note"><b>Confirme com o seu contador antes de emitir notas.</b> O enquadramento depende da descrição exata do produto e da situação da sua empresa. Confira também se o NCM é o mesmo da nota do fornecedor.</div>
+  ${pend?'':`<div class="acoes"><button id="copiar" type="button">Copiar resumo</button><span id="copiado" class="sub" role="status"></span></div>`}
+  <details class="mais"><summary>Ver detalhes e base legal</summary>
+   <ul class="cam">${cam.map((x,i)=>`<li style="--n:${i}"><b>${esc(fmt(x.c))}</b>${esc(x.d)}</li>`).join('')}</ul>
+   <div class="blocos">
+    ${pend?'':`<section><h3>CEST</h3>${cestHtml}</section>`}
+    <section><h3>ICMS em MG</h3>${pend?'<p class="sub">Escolha a descrição do produto acima.</p>':icms.replace(/<h3>Qual é o seu caso\?<\/h3>[\s\S]*?<\/div>\s*<p class="sub">[^<]*<\/p>/,'')}</section>
+    <section><h3>PIS/COFINS</h3>${monoHtml}</section>
+    <section><h3>Reforma Tributária (IBS/CBS)</h3>${reformaHtml}</section>
+   </div>
+  </details>
  </div>`;
 }
 
@@ -395,12 +454,13 @@ document.addEventListener('click',async e=>{
  if(b.dataset.q!==undefined){$('#q').value=b.dataset.q;consultar(b.dataset.q)}
  else if(b.dataset.ncm){estado.cenario='retido';escolherNcm(b.dataset.ncm,estado.ia&&estado.ia.ncm===b.dataset.ncm?estado.ia.cest:null)}
  else if(b.dataset.cest!==undefined){estado.cest=b.dataset.cest;render()}
+ else if(b.dataset.trocar){estado.cest=null;render()}
  else if(b.dataset.cen){estado.cenario=b.dataset.cen;render()}
  else if(b.id==='copiar'){try{await navigator.clipboard.writeText(resumo());$('#copiado').textContent='Resumo copiado.'}catch{$('#copiado').textContent='Não foi possível copiar. Selecione o texto manualmente.'}}
 });
 
 mostrarHist();
-carregar().then(()=>{$('#q').value='2309.10.00';estado.consulta='Ração para cães e gatos (exemplo)';porNcm('23091000')})
+carregar().then(()=>{$('#q').focus({preventScroll:true})})
  .catch(()=>{$('#carga').innerHTML='<p>Não foi possível carregar as tabelas. Recarregue a página.</p>'});
 window.claude?.use?.('sample').then(s=>{sample=s}).catch(()=>{});
 }
