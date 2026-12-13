@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Consulta NCM, CEST e Reforma Tributária | Hábeis Soluções</title>
 <meta name="description" content="Consulte grátis o NCM ou a descrição do produto e veja CEST, substituição tributária em MG, PIS/COFINS monofásico e o tratamento do IBS/CBS na Reforma Tributária. Tabelas oficiais atualizadas todo dia.">
-<link rel="canonical" href="https://www.habeis.net/reforma-tributaria/consulta-ncm">
+<link rel="canonical" href="https://www.habeis.net/reforma-tributaria/consulta-ncm.html">
 <script>window.DADOS_URL='https://habeisolucoes.github.io/consulta-tributaria/dados.json'</script>
 <meta name="claude:search" content="Ferramenta de consulta tributária por NCM ou descrição do produto, com sugestão de NCM por IA, CEST do Convênio ICMS 142/2018, substituição tributária em Minas Gerais e PIS/COFINS monofásico. Mostra CSOSN, CFOP e como declarar no PGDAS-D para empresas do Simples Nacional. Visual roxo com campo de busca grande e cartões de resultado.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-
 header{background:var(--roxo);color:#fff;padding-block:28px 36px}
 .marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
 .marca i{width:22px;height:22px;border-radius:6px;background:var(--verde);display:inline-block}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:18px 0 6px;letter-spacing:-.02em}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:10px 0 6px;letter-spacing:-.02em}
 header p{margin:0 0 22px;max-width:62ch;color:#F3E6FA}
 form{display:flex;gap:10px;flex-wrap:wrap}
 #q{flex:1 1 320px;font:inherit;font-size:18px;padding:14px 16px;border-radius:12px;border:2px solid transparent;background:#fff;color:#14101A;min-height:54px}
@@ -60,6 +60,14 @@ main{padding-block:28px 40px}
 .res dt{color:var(--sub)}
 .res dd{margin:0;font-weight:500}
 .big{font-size:26px;font-weight:800;font-family:"Geist Mono",monospace;color:var(--roxo-t)}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+a.marca{color:#fff;text-decoration:none}
+.volta{color:#fff;opacity:.85;font-size:14px;text-decoration:none}
+.volta:hover{opacity:1;text-decoration:underline}
+.selo{display:inline-block;margin-top:18px;background:var(--verde);color:#14101A;font-weight:700;font-size:13px;padding:5px 12px;border-radius:99px}
+.contador{background:#FFF4D6;color:#3D2E00;border-bottom:1px solid #F2D27A;padding-block:14px;font-size:15px}
+.contador b{display:block;font-size:16px;margin-bottom:2px}
+.contador-res{border:2px solid #E9B949;background:light-dark(#FFF8E5,#2E2610);color:inherit;padding:12px 14px;border-radius:12px;margin-top:16px;font-size:14.5px}
 .aviso{border-left:4px solid var(--roxo);background:light-dark(#F7EEFC,#261A31);padding:12px 14px;border-radius:0 10px 10px 0;font-size:14px;margin-top:14px}
 .seg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .seg button{background:transparent;border:1px solid var(--linha);color:var(--ink);font-weight:500;font-size:14px;text-align:left;padding:8px 12px}
@@ -84,9 +92,10 @@ footer ul{margin:6px 0 0;padding-left:20px}
 <body>
 <header class="band">
  <div class="in">
-  <div class="marca"><i aria-hidden="true"></i>Hábeis Soluções</div>
-  <h1>Consulta tributária</h1>
-  <p>Digite o NCM ou descreva o produto. A página mostra o NCM oficial, o CEST, a substituição tributária em MG e o PIS/COFINS monofásico, com o CSOSN e o CFOP para quem é do Simples Nacional.</p>
+  <div class="topo"><a class="marca" href="https://www.habeis.net/"><i aria-hidden="true"></i>Hábeis Soluções</a><a class="volta" href="https://www.habeis.net/reforma-tributaria">← Reforma Tributária</a></div>
+  <span class="selo">Consulta grátis</span>
+  <h1>Consulte a tributação do seu produto</h1>
+  <p>Digite o <b>NCM</b> ou o <b>nome do produto</b>. Você vê o NCM oficial, o CEST, a substituição tributária em MG, o PIS/COFINS monofásico e o que muda com a Reforma (IBS/CBS), com o CSOSN e o CFOP para quem é do Simples Nacional.</p>
   <form id="f" autocomplete="off">
    <label for="q" class="sub" hidden>NCM ou descrição do produto</label>
    <input id="q" name="q" placeholder="Ex.: 2309.10.00 ou ração para cachorro 15 kg" aria-label="NCM ou descrição do produto">
@@ -101,6 +110,7 @@ footer ul{margin:6px 0 0;padding-left:20px}
   <div id="hist" aria-label="Consultas recentes"></div>
  </div>
 </header>
+<div class="band contador" role="note"><div class="in"><b>Antes de usar na nota fiscal, confirme com o seu contador.</b> Esta consulta é um apoio ao cadastro feito a partir das tabelas oficiais. Ela não substitui a análise do contador, que conhece a situação da sua empresa (regime, atividade, benefícios e regras do seu estado).</div></div>
 
 <main class="band">
  <div class="in">
@@ -306,6 +316,7 @@ function render(){
    <section><h3>Reforma Tributária (IBS/CBS)</h3>${reformaHtml}</section>
   </div>
   <h3>Antes de cadastrar</h3>
+  <div class="contador-res" role="note"><b>Confirme com o seu contador antes de emitir notas.</b> O resultado vem das tabelas oficiais, mas o enquadramento certo depende da descrição exata do produto e da situação da sua empresa.</div>
   <ul class="chk"><li>A descrição do NCM${cs.length?' e a do CEST':''} combinam com o produto?</li><li>O NCM é o mesmo da nota do fornecedor? Se for diferente, confirme com ele.</li><li>Na dúvida, valide com o contador antes de emitir notas.</li></ul>
   <div class="acoes"><button id="copiar" type="button">Copiar resumo</button><span id="copiado" class="sub" role="status"></span></div>
  </div>`;
@@ -319,7 +330,7 @@ function resumo(){
   c===null?'ICMS MG: depende do CEST':sm.s==='st'?`ICMS MG: com ST${sm.mva&&sm.mva!=='-'?` (MVA ${sm.mva}%)`:''} – CSOSN ${cen[0]} – CFOP ${cen[1]}`:(sm.s==='ausente'||sm.s==='verificar')?'ICMS MG: CONFERIR COM O CONTADOR':`ICMS MG: sem ST – CSOSN ${imune?'300':'102'} – CFOP 5102`,
   mono.length?'PIS/COFINS: monofásico – CST 04 – segregar no PGDAS-D':'PIS/COFINS: normal no DAS',
   `Reforma (IBS/CBS): ${rf.length?rf.map(i=>`cClassTrib ${i.cod}`).join(' ou '):'tributação normal (000001)'}${reformaDo(n).seletivo?' – Imposto Seletivo':''}`,
-  `Consulta Hábeis em ${new Date().toLocaleDateString('pt-BR')}. Conferir com o contador.`].join('\n');
+  `Consulta Hábeis em ${new Date().toLocaleDateString('pt-BR')} (www.habeis.net). ATENÇÃO: resultado de apoio, CONFIRME COM O CONTADOR antes de emitir notas.`].join('\n');
 }
 
 // ---------- IA ----------
