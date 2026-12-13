@@ -130,7 +130,7 @@ footer ul{margin:6px 0 0;padding-left:20px}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const dig=s=>String(s).replace(/\D/g,'');
 const fmt=c=>c.length===8?`${c.slice(0,4)}.${c.slice(4,6)}.${c.slice(6)}`:c.length>4?`${c.slice(0,4)}.${c.slice(4)}`:c;
 const limpa=d=>String(d).replace(/^[-–\s]+/,'').replace(/:$/,'');
@@ -150,7 +150,7 @@ async function carregar(){
  const txt=new TextDecoder().decode(await new Blob(partes).arrayBuffer());
  D=JSON.parse(txt);
  folhas=Object.keys(D.ncm).filter(c=>c.length===8).sort();
- idx=folhas.map(c=>{const cam=caminho(c);return {c,leaf:norm(cam.at(-1).d),all:norm(cam.map(x=>x.d).join(' '))}});
+ idx=folhas.map(c=>{const cam=caminho(c),lv=cam.map(x=>norm(x.d));return {c,leaf:lv.at(-1),lv,all:lv.join(' '),head:norm((cam.find(x=>x.c.length>=4)||cam.at(-1)).d)}});
  $('#gerado').textContent=D.gerado.split('-').reverse().join('/');
  $('#fontes').innerHTML=Object.values(D.fontes).map(f=>`<li>${esc(f)}</li>`).join('');
  const NOMES={ncm:'Tabela NCM',cest:'CEST (CONFAZ)',mg:'ST de MG',mono:'Monofásico',reforma:'Reforma'};
@@ -199,15 +199,32 @@ function reformaDo(n){
  itens.sort((a,b)=>a.esp-b.esp||R.classes[b.cod][2]-R.classes[a.cod][2]);
  return {itens,seletivo:R.seletivo.some(p=>bate(n,p))};
 }
-const SIN={shampoo:'xampu',xampoo:'xampu',condicionador:'capilares',cachorro:'caes',cao:'caes',gato:'gatos',racao:'animais',pet:'caes',pastilha:'friccao',lona:'friccao',refrigerante:'bebidas',suco:'sucos',cerveja:'cervejas',chope:'cervejas',celular:'telefones',smartphone:'telefones',notebook:'portateis',biscoito:'bolachas',bolacha:'bolachas',salgadinho:'salgados',fralda:'fraldas',absorvente:'absorventes',sabonete:'saboes',detergente:'detergentes',desinfetante:'desinfetantes',remedio:'medicamentos',vacina:'vacinas',pneu:'pneumaticos',oleo:'oleos',lubrificante:'lubrificantes',tinta:'tintas',parafuso:'parafusos',sorvete:'sorvetes',chocolate:'chocolate',cafe:'cafe',arroz:'arroz',feijao:'feijao',leite:'leite',queijo:'queijos',carne:'carnes',frango:'galos',linguica:'enchidos',salsicha:'enchidos',agua:'aguas',vinho:'vinhos',cachaca:'cachaca',batom:'labios',perfume:'perfumes',esmalte:'unhas',creme:'cremes'};
+const SIN={shampoo:'xampu',xampoo:'xampu',condicionador:'capilares',cachorro:'caes',cao:'caes',gato:'gatos',racao:'alimentacao',pet:'caes',pastilha:'friccao',lona:'friccao',refrigerante:'edulcorantes',suco:'sucos',cerveja:'cervejas',chope:'cervejas',celular:'telefones',smartphone:'telefones',notebook:'portateis',biscoito:'bolachas',bolacha:'bolachas',salgadinho:'salgados',fralda:'fraldas',absorvente:'absorventes',sabonete:'saboes',detergente:'detergentes',desinfetante:'desinfetantes',remedio:'medicamentos',vacina:'vacinas',pneu:'pneumaticos',oleo:'oleos',lubrificante:'lubrificantes',tinta:'tintas',parafuso:'parafusos',sorvete:'sorvetes',chocolate:'chocolate',cafe:'cafe',arroz:'arroz',feijao:'feijao',leite:'leite',queijo:'queijos',carne:'carnes',frango:'galos',linguica:'enchidos',salsicha:'enchidos',agua:'aguas',vinho:'vinhos',cachaca:'aguardentes',batom:'labios',perfume:'perfumes',esmalte:'unhas',creme:'cremes'};
+// produto popular → posição NCM mais comum no varejo (só reordena a lista; a pessoa confirma)
+const DICA={refrigerante:'2202',refri:'2202',cerveja:'2203',chope:'2203',biscoito:'1905',bolacha:'1905',fralda:'9619',racao:'2309',pneu:'401110',arroz:'100630',feijao:'0713',leite:'0401',acucar:'1701',cafe:'0901',sabonete:'340111',shampoo:'3305',xampu:'3305',sorvete:'2105',chocolate:'1806',vinho:'2204',cachaca:'22084000',agua:'2201',suco:'2009'};
+const PEN=/semeadura|sementeira|desperdicio|residuo|borras|dumpers|reprodutores|para gaseificar/;
+const raiz=w=>{w=w.length>4?w.replace(/(s|es)$/,''):w;return w.length>5?w.replace(/[aeo]$/,''):w};
 function buscaLocal(texto,lim=12){
- const t=norm(texto).split(/[^a-z0-9]+/).map(w=>SIN[w]??w).filter(w=>w.length>=3&&!STOP.has(w)&&!/^\d+$/.test(w)).map(w=>w.length>4?w.replace(/(s|es)$/,''):w);
- if(!t.length)return [];
+ const ws=norm(texto).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOP.has(w)&&!/^\d+$/.test(w));
+ if(!ws.length)return [];
+ // cada palavra vira um grupo: ela mesma e o sinônimo da tabela (ex.: shampoo|xampu)
+ const t=ws.map(w=>[...new Set([raiz(w),SIN[w]?raiz(SIN[w]):null].filter(Boolean))].join('|'));
+ const rx=t.map(a=>new RegExp('(^|[^a-z0-9])('+a+')[a-z]{0,3}([^a-z0-9]|$)'));
+ const neg=t.map(a=>new RegExp('(^|[^a-z0-9])(nao|exceto|sem) ('+a+')'));
+ const ini=t.map(a=>new RegExp('^[^a-z0-9]*('+a+')'));
  const res=[];
- const rx=t.map(w=>new RegExp('(^|[^a-z0-9])'+w));
- for(const it of idx){let s=0,hit=0;for(const r of rx){if(r.test(it.leaf)){s+=3;hit++}else if(r.test(it.all)){s+=1;hit++}}
-  if(hit)res.push({c:it.c,s:s+hit*2+(hit===t.length?4:0)-(/^outr/.test(it.leaf)?1:0)})}
- return res.sort((a,b)=>b.s-a.s).slice(0,lim).map(r=>r.c);
+ for(const it of idx){let s=0,hit=0;
+  for(let k=0;k<t.length;k++){
+   if(rx[k].test(it.leaf)){s+=3;hit++}else if(it.lv.some(x=>rx[k].test(x))){s+=1.5;hit++}
+   if(rx[k].test(it.head))s+=2;          // a posição de 4 dígitos trata do produto
+   if(ini[k].test(it.head))s+=3;         // e começa por ele ("Café, mesmo torrado")
+   if(it.lv.some(x=>neg[k].test(x)))s-=3; // "Café não torrado"
+   if(DICA[ws[k]]&&it.c.startsWith(DICA[ws[k]]))s+=10;
+  }
+  if(!hit)continue;
+  if(PEN.test(it.all))s-=5;
+  res.push({c:it.c,s:s+hit*2+(hit===t.length?4:0)-(/^outr/.test(it.leaf)?1:0)})}
+ return res.sort((a,b)=>b.s-a.s||a.c.localeCompare(b.c)).slice(0,lim).map(r=>r.c);
 }
 
 // ---------- consulta ----------

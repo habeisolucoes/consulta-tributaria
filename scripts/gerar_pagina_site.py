@@ -11,8 +11,14 @@ s = (RAIZ / "docs" / "index.html").read_text(encoding="utf-8")
 CAB = """<title>Consulta NCM, CEST e Reforma Tributária | Hábeis Soluções</title>
 <meta name="description" content="Consulte grátis o NCM ou a descrição do produto e veja CEST, substituição tributária em MG, PIS/COFINS monofásico e o tratamento do IBS/CBS na Reforma Tributária. Tabelas oficiais atualizadas todo dia.">
 <link rel="canonical" href="https://www.habeis.net/reforma-tributaria/consulta-ncm.html">
+<meta property="og:title" content="Consulte a tributação do seu produto – Hábeis Soluções">
+<meta property="og:description" content="Digite o NCM ou o nome do produto e veja CEST, ST em MG, PIS/COFINS monofásico e o IBS/CBS da Reforma. Grátis, com tabelas oficiais.">
+<meta property="og:url" content="https://www.habeis.net/reforma-tributaria/consulta-ncm.html">
+<meta property="og:type" content="website">
 <script>window.DADOS_URL='https://habeisolucoes.github.io/consulta-tributaria/dados.json'</script>"""
 assert "<title>Consulta tributária Hábeis</title>" in s
+import re
+s = re.sub(r'<meta name="claude:search"[^>]*>\n', "", s)  # só faz sentido no artefato (fala da IA)
 (RAIZ / "site").mkdir(exist_ok=True)
 (RAIZ / "site" / "consulta-ncm.html").write_text(s.replace("<title>Consulta tributária Hábeis</title>", CAB, 1), encoding="utf-8")
 print("gravado site/consulta-ncm.html")
