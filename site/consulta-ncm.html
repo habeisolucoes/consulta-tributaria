@@ -83,6 +83,19 @@ a.marca{color:#fff;text-decoration:none}
 .resumo small{display:block;font-family:Geist,system-ui,sans-serif;font-weight:400;font-size:14px;color:var(--sub)}
 .resumo .conf{font-family:Geist,system-ui,sans-serif;font-size:16px;color:var(--alerta)}
 @media(max-width:560px){.resumo>div{grid-template-columns:minmax(0,1fr)}}
+.chaves{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin:12px 0 0}
+.chave{border:2px solid var(--roxo);border-radius:12px;padding:12px 14px;background:light-dark(#FBF6FE,#221829);min-width:0}
+.chave.cfop{grid-column:1/-1}
+.chave .rot{display:block;font-size:13px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.04em}
+.chave .val{display:block;font:800 26px/1.15 "Geist Mono",ui-monospace,monospace;color:var(--roxo-t);margin-top:4px;overflow-wrap:anywhere}
+.chave .val.txt{font:800 22px/1.2 Geist,system-ui,sans-serif}
+.chave .val.conf{font:700 16px/1.3 Geist,system-ui,sans-serif;color:var(--alerta)}
+.chave small{display:block;font-size:13.5px;color:var(--sub);margin-top:4px}
+.cfops{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin-top:6px}
+.cfops div{display:flex;flex-direction:column}
+.cfops b{font-size:14px;font-weight:600}
+.cfops span{font:800 24px/1.2 "Geist Mono",ui-monospace,monospace;color:var(--roxo-t)}
+.cfops span small{display:inline;font:500 14px Geist,system-ui,sans-serif;color:var(--sub);margin:0}
 .lnk{background:none;border:0;padding:0;min-height:0;color:var(--roxo-t);text-decoration:underline;font:500 14px Geist,system-ui,sans-serif;cursor:pointer}
 .alertas{margin:14px 0 0;padding-left:20px;font-size:14.5px;color:var(--alerta)}
 .alertas li{margin:4px 0}
@@ -504,13 +517,23 @@ function render(){
    <button data-cen="fab" aria-pressed="${estado.cenario==='fab'}">Eu fabrico</button>
    <button data-cen="terc" aria-pressed="${estado.cenario==='terc'}">Eu retenho o ST na venda</button></div>
    <p class="sub">Não sabe? Se você compra de um fornecedor e só revende, normalmente é a primeira opção.</p></div>`:'';
+ const stTxt=pend?'':sm.s==='st'?'Sim':(sm.s==='ausente'||sm.s==='verificar')?null:'Não';
+ const parCfop=(t,mg,fora)=>`<div><b>${t}</b><span>${mg} <small>em MG</small> · ${fora} <small>fora de MG</small></span></div>`;
+ const cfopHtml=sm.s==='st'?parCfop({retido:'Revenda com ICMS-ST já pago',fab:'Fabricação própria (eu retenho o ST)',terc:'Revenda em que eu retenho o ST'}[estado.cenario],cfgR[1],cfgR[2])
+  :stTxt===null?'<span class="val conf">Confirmar com o contador</span>'
+  :parCfop('Revenda (comprou pronto)','5102','6102')+parCfop('Fabricação própria','5101','6101');
+ const chavesHtml=`<div class="chaves" role="list">
+   <div class="chave" role="listitem"><span class="rot">CEST</span>${c?`<span class="val">${esc(c)}</span>`:'<span class="val txt">Sem CEST</span>'}${cs.length>1||(!c&&cs.length)?'<small><button class="lnk" data-trocar="1">trocar</button></small>':''}</div>
+   <div class="chave" role="listitem"><span class="rot">Substituição tributária (MG)</span>${stTxt===null?'<span class="val conf">Confirmar com o contador</span>':`<span class="val txt">${stTxt}</span>`}</div>
+   <div class="chave" role="listitem"><span class="rot">CSOSN</span>${/conf/.test(csosn)?'<span class="val conf">Confirmar com o contador</span>':`<span class="val">${csosn}</span>`}</div>
+   <div class="chave cfop" role="listitem"><span class="rot">CFOP</span><div class="cfops">${cfopHtml}</div></div>
+  </div>`;
  const linha=(t,v,x)=>`<div><dt>${t}${x?`<span class="dt-exp">${x}</span>`:''}</dt><dd>${v}</dd></div>`;
  const resumoHtml=pend?'':`${cenarios}<h2 class="tit-res">Como cadastrar no Simples Nacional (MG)</h2>
-  <p class="sub">Copie estes códigos para o cadastro do produto no seu sistema de vendas. Na dúvida, toque em “Copiar resumo” e mande para o seu contador.</p>
-  <dl class="resumo">
-   ${linha('CEST',c?`${esc(c)} <small>${esc(escolhido?curta(escolhido.desc,110):'')}</small>${cs.length>1?' <button class="lnk" data-trocar="1">trocar</button>':''}`:`Sem CEST${cs.length?' <button class="lnk" data-trocar="1">trocar</button>':''}`,'Código de produtos com substituição tributária. Sem CEST, o campo fica em branco.')}
-   ${linha('CSOSN',csosn,'Código do ICMS para empresas do Simples Nacional.')}
-   ${linha('CFOP (venda em MG)',cfop,'Código do tipo de venda, que vai na nota.')}
+  <p class="sub">Os códigos para o cadastro do produto no seu sistema. Na dúvida, toque em “Copiar resumo” e mande para o seu contador.</p>
+  ${chavesHtml}
+  ${c&&escolhido?`<p class="sub" style="margin-top:8px">CEST ${esc(c)}: ${esc(curta(escolhido.desc,140))}</p>`:''}
+  <dl class="resumo" style="margin-top:14px">
    ${linha('PIS/COFINS',mono.length?'CST 04 – monofásico <small>separar como monofásico no PGDAS-D</small>':'CST padrão do contador <small>é comum 49 ou 99</small>','Impostos federais. Monofásico quer dizer que o fabricante já pagou.')}
    ${linha('IBS/CBS (a partir de 2027)',rfTxt,'Novos impostos da Reforma Tributária.')}
   </dl>
@@ -536,10 +559,10 @@ function render(){
 
 function resumo(){
  const n=estado.ncm,c=estado.cest,sm=stMG(c),mono=monoDo(n),cam=caminho(n),rf=reformaDo(n).itens.filter(i=>!i.esp);
- const cen={retido:['500','5405'],fab:['201/202','5401'],terc:['201/202','5403']}[estado.cenario];
+ const cen={retido:['500','5405 (fora de MG 6404)'],fab:['201/202','5401 (fora de MG 6401)'],terc:['201/202','5403 (fora de MG 6403)']}[estado.cenario];
  const imune=IMUNE.some(p=>n.startsWith(p));
  return [`Produto: ${estado.consulta}`,`NCM: ${fmt(n)} – ${cam.at(-1).d}`,`CEST: ${c===null?'A ESCOLHER (mais de uma opção)':c||'sem CEST'}`,
-  c===null?'ICMS MG: depende do CEST':sm.s==='st'?`ICMS MG: com ST${sm.mva&&sm.mva!=='-'?` (MVA ${sm.mva}%)`:''} – CSOSN ${cen[0]} – CFOP ${cen[1]}`:(sm.s==='ausente'||sm.s==='verificar')?'ICMS MG: CONFERIR COM O CONTADOR':`ICMS MG: sem ST – CSOSN ${imune?'300':'102'} – CFOP 5102`,
+  c===null?'ICMS MG: depende do CEST':sm.s==='st'?`ICMS MG: com ST${sm.mva&&sm.mva!=='-'?` (MVA ${sm.mva}%)`:''} – CSOSN ${cen[0]} – CFOP ${cen[1]}`:(sm.s==='ausente'||sm.s==='verificar')?'ICMS MG: CONFERIR COM O CONTADOR':`ICMS MG: sem ST – CSOSN ${imune?'300':'102'} – CFOP revenda 5102 (fora de MG 6102) · fabricação própria 5101 (fora de MG 6101)`,
   mono.length?'PIS/COFINS: monofásico – CST 04 – segregar no PGDAS-D':'PIS/COFINS: normal no DAS',
   `Reforma (IBS/CBS): ${rf.length?rf.map(i=>`cClassTrib ${i.cod}`).join(' ou '):'tributação normal (000001)'}${reformaDo(n).seletivo?' – Imposto Seletivo':''}`,
   `Consulta Hábeis em ${new Date().toLocaleDateString('pt-BR')} (www.habeis.net). ATENÇÃO: resultado de apoio, CONFIRME COM O CONTADOR antes de emitir notas.`].join('\n');
