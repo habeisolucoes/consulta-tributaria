@@ -108,8 +108,10 @@ footer ul{margin:6px 0 0;padding-left:20px}
 
 <footer class="band">
  <div class="in">
-  <strong>Ferramenta de apoio ao cadastro.</strong> Confira o resultado com o contador da empresa antes de emitir notas. Ela cobre ICMS em Minas Gerais e PIS/COFINS. IPI, outros estados e a Reforma Tributária (IBS/CBS) ainda não estão incluídos.
-  <div>Fontes oficiais usadas (base gerada em <span id="gerado"></span>):</div>
+  <strong>Ferramenta de apoio ao cadastro.</strong> Confira o resultado com o contador da empresa antes de emitir notas: a consulta não é orientação tributária individual. Ela cobre ICMS em Minas Gerais, PIS/COFINS e o IBS/CBS da Reforma. IPI, ICMS de outros estados e isenções estaduais não estão incluídos.
+  <div>As tabelas são atualizadas automaticamente a partir das fontes oficiais. Última atualização: <span id="gerado"></span>.</div>
+  <div id="mudou"></div>
+  <div>Fontes:</div>
   <ul id="fontes"></ul>
  </div>
 </footer>
@@ -129,7 +131,8 @@ let estado={ncm:null,cest:null,cenario:'retido',ia:null,consulta:''};
 
 // ---------- carga da base ----------
 async function carregar(){
- const r=await fetch('dados.json');
+ const r=await fetch(window.DADOS_URL||'dados.json',{cache:'no-cache'});
+ if(!r.ok)throw new Error('HTTP '+r.status);
  const total=+r.headers.get('Content-Length')||1270000;
  const rd=r.body.getReader();let rec=0,partes=[];
  for(;;){const {done,value}=await rd.read();if(done)break;partes.push(value);rec+=value.length;
@@ -140,21 +143,49 @@ async function carregar(){
  idx=folhas.map(c=>{const cam=caminho(c);return {c,leaf:norm(cam.at(-1).d),all:norm(cam.map(x=>x.d).join(' '))}});
  $('#gerado').textContent=D.gerado.split('-').reverse().join('/');
  $('#fontes').innerHTML=Object.values(D.fontes).map(f=>`<li>${esc(f)}</li>`).join('');
+ if(D.mudancas&&D.mudancas.length)$('#mudou').innerHTML=`<details><summary style="cursor:pointer">O que mudou nas últimas atualizações</summary><ul>${D.mudancas.slice(0,10).map(m=>`<li>${esc(m.data.split('-').reverse().join('/'))}: ${esc(m.texto)}</li>`).join('')}</ul></details>`;
  $('#carga').hidden=true;
 }
 function caminho(c){const out=[];for(const n of [2,4,5,6,7,8]){const k=c.slice(0,n);if(k.length===n&&D.ncm[k])out.push({c:k,d:limpa(D.ncm[k])});}return out}
 
 // ---------- regras ----------
 const portaAPorta=c=>c.startsWith('28.');
-const cestsDo=n=>D.cest.filter(r=>r[1].some(p=>n.startsWith(p))).map(r=>({cest:r[0],ncmTxt:r[2],desc:r[3],seg:r[4]}));
+// 0 = não bate; 1 = bate; 2 = bate só porque a lista oficial usa um NCM antigo (que deixou de existir)
+const bate=(n,p)=>!p?0:n.startsWith(p)?1:(D.antigos[p]&&n.startsWith(D.antigos[p]))?2:0;
+const bateLista=(n,ps,exc=[])=>{if(exc.some(e=>bate(n,e)===1))return 0;let m=0;for(const p of ps){const b=bate(n,p);if(b===1)return 1;if(b)m=2}return m};
+const AVISO_ANTIGO='A lista oficial cita um NCM antigo, que não existe mais. Confira se o produto é o mesmo descrito.';
+const cestsDo=n=>D.cest.map(r=>({r,b:bateLista(n,r[1])})).filter(x=>x.b).map(({r,b})=>({cest:r[0],ncmTxt:r[2],desc:r[3],seg:r[4],antigo:b===2}));
 function monoDo(n){
  const out=[];
  for(const [tab,cod,desc,ncms,exc,exipi,nota] of D.mono.sped){
-  if(ncms.some(p=>p&&n.startsWith(p))&&!exc.some(p=>n.startsWith(p)))out.push({fonte:'Tabela '+tab+' da EFD-Contribuições (cód. '+cod+')',desc,cond:exipi?`Somente se o produto for o Ex ${exipi} da TIPI.`:(nota||'')});
+  const b=bateLista(n,ncms,exc);
+  if(b)out.push({fonte:'Tabela '+tab+' da EFD-Contribuições (cód. '+cod+')',desc,cond:[exipi?`Somente se o produto for o Ex ${exipi} da TIPI.`:nota,b===2?AVISO_ANTIGO:''].filter(Boolean).join(' ')});
  }
- for(const [p,ex] of D.mono.autopecas1)if(n.startsWith(p))out.push({fonte:'Lei 10.485/2002, Anexo I',desc:'Autopeças',cond:ex?`Somente o ${ex} da TIPI.`:''});
- for(const [p,txt] of D.mono.autopecas2)if(n.startsWith(p))out.push({fonte:'Lei 10.485/2002, Anexo II',desc:txt.replace(/^\d+\.\s*/,''),cond:'Somente se o produto tiver a aplicação descrita.'});
+ for(const [p,ex] of D.mono.autopecas1){const b=bate(n,p);if(b)out.push({fonte:'Lei 10.485/2002, Anexo I',desc:'Autopeças',cond:[ex?`Somente o ${ex} da TIPI.`:'',b===2?AVISO_ANTIGO:''].filter(Boolean).join(' ')})}
+ for(const [p,txt] of D.mono.autopecas2)if(bate(n,p))out.push({fonte:'Lei 10.485/2002, Anexo II',desc:txt.replace(/^\d+\.\s*/,''),cond:'Somente se o produto tiver a aplicação descrita.'});
  const vistos=new Set();return out.filter(o=>{const k=o.desc.slice(0,60)+o.cond;if(vistos.has(k))return false;vistos.add(k);return true});
+}
+// ICMS: situação em MG pelo CEST escolhido
+function stMG(c){
+ if(!c)return {s:'nao'};
+ const v=D.mg.st[c];
+ if(!v)return D.cest.some(r=>r[0]===c)?{s:'ausente'}:{s:'nao'};
+ return {s:v[2],mva:v[0],amb:(v[1].match(/\d{1,2}\.\d{1,2}/g)||[]).map(a=>D.mg.ambitos[a]).filter(Boolean)};
+}
+const IMUNE=['4901','4902','4903','4904'];
+// Reforma: tratamentos do IBS/CBS para o NCM, agrupados
+function reformaDo(n){
+ const R=D.reforma, vistos=new Set(), itens=[];
+ for(const [p,cod,exc,anexo,item,texto] of R.ncm){
+  const b=bateLista(n,[p],exc);if(!b)continue;
+  const k=cod+anexo+item;if(vistos.has(k))continue;vistos.add(k);
+  itens.push({cod,anexo,item,texto,antigo:b===2});
+ }
+ for(const [p,cods] of Object.entries(R.porProduto))if(n.startsWith(p))for(const cod of cods)if(!itens.some(i=>i.cod===cod))itens.push({cod,anexo:'',item:'',texto:'',produto:true});
+ const especifico=i=>/administração pública|órgãos|insumos agropecuários|diferimento|produções nacionais|soberania|segurança da informação/i.test(R.classes[i.cod][0]);
+ itens.forEach(i=>i.esp=especifico(i));
+ itens.sort((a,b)=>a.esp-b.esp||R.classes[b.cod][2]-R.classes[a.cod][2]);
+ return {itens,seletivo:R.seletivo.some(p=>bate(n,p))};
 }
 const SIN={shampoo:'xampu',xampoo:'xampu',condicionador:'capilares',cachorro:'caes',cao:'caes',gato:'gatos',racao:'animais',pet:'caes',pastilha:'friccao',lona:'friccao',refrigerante:'bebidas',suco:'sucos',cerveja:'cervejas',chope:'cervejas',celular:'telefones',smartphone:'telefones',notebook:'portateis',biscoito:'bolachas',bolacha:'bolachas',salgadinho:'salgados',fralda:'fraldas',absorvente:'absorventes',sabonete:'saboes',detergente:'detergentes',desinfetante:'desinfetantes',remedio:'medicamentos',vacina:'vacinas',pneu:'pneumaticos',oleo:'oleos',lubrificante:'lubrificantes',tinta:'tintas',parafuso:'parafusos',sorvete:'sorvetes',chocolate:'chocolate',cafe:'cafe',arroz:'arroz',feijao:'feijao',leite:'leite',queijo:'queijos',carne:'carnes',frango:'galos',linguica:'enchidos',salsicha:'enchidos',agua:'aguas',vinho:'vinhos',cachaca:'cachaca',batom:'labios',perfume:'perfumes',esmalte:'unhas',creme:'cremes'};
 function buscaLocal(texto,lim=12){
@@ -169,7 +200,8 @@ function buscaLocal(texto,lim=12){
 
 // ---------- consulta ----------
 async function consultar(q){
- q=q.trim();if(!q||!D)return;
+ q=q.trim();if(!q)return;
+ if(!D){$('#bytes').textContent='Aguarde: as tabelas ainda estão carregando.';return}
  estado={ncm:null,cest:null,cenario:'retido',ia:null,consulta:q};
  guardarHist(q);
  const d=dig(q);
@@ -206,33 +238,46 @@ function escolherNcm(n,cestSug){
 
 function render(){
  const n=estado.ncm, cam=caminho(n), todos=cestsDo(n), cs=todos.filter(x=>!portaAPorta(x.cest)), pp=todos.filter(x=>portaAPorta(x.cest)), mono=monoDo(n);
- const c=estado.cest, st=c&&D.mg.st[c], escala=c&&D.mg.escala.includes(c);
- const amb=st?(st[1]||'').split(/\s+/).filter(x=>/^\d+\.\d+$/.test(x)).map(a=>D.mg.ambitos[a]).filter(Boolean):[];
+ const c=estado.cest, sm=stMG(c), escala=c&&D.mg.escala.includes(c), amb=sm.amb||[];
  const pend=c===null;
- const opC=x=>`<button class="op" data-cest="${esc(x.cest)}" aria-pressed="${x.cest===c}"><span class="cod">${esc(x.cest)}</span> · ${esc(x.seg)}<div>${esc(x.desc)}</div><div class="sub">NCM no convênio: ${esc(x.ncmTxt)}</div></button>`;
+ const opC=x=>`<button class="op" data-cest="${esc(x.cest)}" aria-pressed="${x.cest===c}"><span class="cod">${esc(x.cest)}</span> · ${esc(x.seg)}<div>${esc(x.desc)}</div><div class="sub">NCM no convênio: ${esc(x.ncmTxt)}</div>${x.antigo?`<div class="tag sim" style="margin-top:4px">${AVISO_ANTIGO}</div>`:''}</button>`;
+ const semSt=(titulo,extra)=>IMUNE.some(p=>n.startsWith(p))?`<p><span class="tag nao">${titulo}</span></p>
+  <dl class="res"><dt>CSOSN</dt><dd class="big">300</dd><dt>CFOP em MG</dt><dd class="cod">5102 revenda · 5101 produção própria</dd></dl>
+  <p class="sub">Livros, jornais e periódicos são imunes de ICMS (Constituição, art. 150, VI, “d”).${extra}</p>`
+  :`<p><span class="tag nao">${titulo}</span></p>
+  <dl class="res"><dt>CSOSN</dt><dd class="big">102</dd><dt>CFOP em MG</dt><dd class="cod">5102 revenda · 5101 produção própria</dd><dt>CFOP fora de MG</dt><dd class="cod">6102 · 6101</dd></dl>
+  <p class="sub">Use 101 só na venda para outra empresa, quando o contador orientar a destacar o crédito de ICMS. O ICMS é pago dentro do DAS. Isenções estaduais (por exemplo, hortifrutigranjeiros) não são verificadas aqui.${extra}</p>`;
  let icms;
  if(pend) icms=`<p>Escolha o CEST acima. A substituição tributária depende dele.</p>`;
- else if(st){
+ else if(sm.s==='inaplicavel') icms=semSt('Sem substituição tributária em MG',' Este item está na lista de MG, mas com <b>inaplicabilidade do regime de ST</b> (RICMS/MG, Anexo VII).');
+ else if(sm.s==='ausente') icms=`<p><span class="tag sim">Confira com o contador</span></p><p>Este CEST está no convênio nacional, mas não foi encontrado na lista de ST de MG (RICMS/MG, Anexo VII, Parte 2). Pode ser que MG não aplique ST a ele, ou que a lista publicada esteja incompleta. Não cadastre sem confirmar.</p>`;
+ else if(sm.s==='verificar') icms=`<p><span class="tag sim">Confira com o contador</span></p><p>O item está na lista de ST de MG, mas não foi possível ler o âmbito de aplicação. Confira no RICMS/MG, Anexo VII.</p>`;
+ else if(sm.s==='st'){
   const cen=estado.cenario;
   const cfg={retido:['500','5405','6404','O fornecedor já reteve o ICMS-ST na nota de compra (ou você recolheu o ST na entrada).'],
    fab:['201 ou 202','5401','6401','Você fabrica o produto e é o responsável por reter o ICMS-ST.'],
    terc:['201 ou 202','5403','6403','Você vende para outra empresa e é o responsável pela retenção (por exemplo, importador ou atacadista designado).']}[cen];
   icms=`<p><span class="tag sim">Tem substituição tributária em MG</span></p>
-  <dl class="res"><dt>Capítulo</dt><dd>${esc(st[2])}</dd><dt>MVA original</dt><dd>${esc(st[0]&&st[0]!=='-'?st[0]+'%':'não se aplica')}</dd></dl>
-  ${amb.length?`<p class="sub">Âmbito: ${amb.map(esc).join(' · ')}</p>`:''}
+  <dl class="res"><dt>MVA original</dt><dd>${esc(sm.mva&&sm.mva!=='-'?sm.mva+'%':'não se aplica')}</dd></dl>
+  ${amb.length?`<details><summary class="sub" style="cursor:pointer">Âmbito de aplicação (outros estados)</summary><p class="sub">${amb.map(esc).join('<br>')}</p></details>`:''}
   <h3>Qual é o seu caso?</h3>
   <div class="seg" role="group" aria-label="Situação da empresa">
    <button data-cen="retido" aria-pressed="${cen==='retido'}">Revendo, ICMS-ST já pago</button>
    <button data-cen="fab" aria-pressed="${cen==='fab'}">Eu fabrico</button>
    <button data-cen="terc" aria-pressed="${cen==='terc'}">Eu retenho o ST na revenda</button></div>
   <p class="sub">${cfg[3]}</p>
-  <dl class="res"><dt>CSOSN</dt><dd class="big">${cfg[0]}</dd><dt>CFOP em MG</dt><dd class="cod">${cfg[1]}</dd><dt>CFOP fora de MG</dt><dd class="cod">${cfg[2]}</dd></dl>
-  <div class="aviso">${cen==='retido'?'No PGDAS-D, declare essa receita como <b>com substituição tributária</b>: o ICMS não é cobrado de novo no DAS. Comprou de outro estado sem retenção? Você recolhe o ICMS-ST na entrada e depois vende assim.':'CSOSN 201 quando a venda permite crédito de ICMS ao comprador, 202 quando não permite. Quem retém ST precisa de inscrição e cálculo da MVA: confirme com o contador.'}${escala?' <br>Este item também está na lista de <b>fabricante em escala industrial não relevante</b> (Parte 3): se a empresa for desse tipo, a ST pode não se aplicar.':''}</div>`;
- } else {
-  icms=`<p><span class="tag nao">Sem substituição tributária em MG</span></p>
-  <dl class="res"><dt>CSOSN</dt><dd class="big">102</dd><dt>CFOP em MG</dt><dd class="cod">5102 revenda · 5101 produção própria</dd><dt>CFOP fora de MG</dt><dd class="cod">6102 · 6101</dd></dl>
-  <p class="sub">Use 101 só na venda para outra empresa, quando o contador orientar a destacar o crédito de ICMS. O ICMS é pago dentro do DAS.</p>`;
- }
+  <dl class="res"><dt>CSOSN</dt><dd class="big">${cfg[0]}</dd><dt>CFOP em MG</dt><dd class="cod">${cfg[1]}</dd><dt>CFOP fora de MG</dt><dd class="cod">${cfg[2]} (em geral)</dd></dl>
+  <div class="aviso">${cen==='retido'?'No PGDAS-D, declare essa receita como <b>com substituição tributária</b>: o ICMS não é cobrado de novo no DAS. Comprou de outro estado sem retenção? Você recolhe o ICMS-ST na entrada e depois vende assim.':'CSOSN 201 quando a venda permite crédito de ICMS ao comprador, 202 quando não permite. Quem retém ST precisa de inscrição e cálculo da MVA: confirme com o contador.'} Na venda para outro estado, a ST depende de acordo com o estado de destino (veja o âmbito).${escala?' <br>Este item também está na lista de <b>fabricante em escala industrial não relevante</b> (Parte 3): se a empresa for desse tipo, a ST pode não se aplicar.':''}</div>`;
+ } else icms=semSt('Sem substituição tributária em MG','');
+ const rf=reformaDo(n), RC=D.reforma.classes;
+ const linhaRf=i=>{const k=RC[i.cod];const red=k[2];return `<div class="op" style="cursor:default"><span class="cod">${esc(i.cod)}</span> · ${k[1]==='410'?'<b>imune / não incide</b>':red>=100?'<b>alíquota zero</b>':red>0?`<b>redução de ${esc(String(red).replace('.0',''))}%</b>`:'tributação integral'}<div>${esc(k[0])}</div>
+  <div class="sub">CST ${esc(k[1])} · LC 214/2025, ${esc(k[4])}${i.anexo?`, Anexo ${esc(i.anexo)}, item ${esc(i.item)}`:''}</div>${i.texto?`<div class="sub">${esc(i.texto)}</div>`:''}${i.produto?`<div class="tag sim" style="margin-top:4px">Depende do produto (por exemplo, registro na Anvisa), não só do NCM.</div>`:''}${i.antigo?`<div class="tag sim" style="margin-top:4px">${AVISO_ANTIGO}</div>`:''}</div>`};
+ const princ=rf.itens.filter(i=>!i.esp), esp=rf.itens.filter(i=>i.esp);
+ const reformaHtml=`${princ.length?`<p><span class="tag sim">Pode ter tratamento diferenciado</span></p><p class="sub">Só vale se o produto for o descrito abaixo. Se não for, a tributação é normal (cClassTrib 000001, CST 000).</p>${princ.map(linhaRf).join('')}`
+   :`<p><span class="tag nao">Tributação normal</span></p><dl class="res"><dt>cClassTrib</dt><dd class="cod">000001</dd><dt>CST IBS/CBS</dt><dd class="cod">000</dd></dl>`}
+  ${esp.length?`<details><summary class="sub" style="margin-top:10px;cursor:pointer">Casos que dependem do comprador ou do uso (${esp.length})</summary>${esp.map(linhaRf).join('')}</details>`:''}
+  ${rf.seletivo?`<p style="margin-top:12px"><span class="tag sim">Imposto Seletivo</span></p><p class="sub">Este NCM está na lista do Imposto Seletivo a partir de 2027. Ele é cobrado de quem fabrica ou importa.</p>`:''}
+  <div class="aviso">A CBS começa em 2027 e o IBS sobe aos poucos até 2033. Quem paga tudo no DAS continua recolhendo pelo Simples: a forma de aplicar essas reduções no Simples deve ser confirmada com o contador. Fonte: Calculadora de Tributos da Receita, banco ${esc(D.reforma.versao)}.</div>`;
  const nenhum=`<button class="op" data-cest="" aria-pressed="${c===''}"><b>${cs.length?'Nenhum desses':'Sem CEST'}</b><div class="sub">${cs.length?'O produto não se encaixa em nenhuma descrição: fica sem CEST e sem ST.':'Venda comum (não é porta a porta).'}</div></button>`;
  const cestHtml=(!cs.length&&!pp.length)?`<p><span class="tag nao">Sem CEST</span></p><p>Este NCM não está no Convênio ICMS 142/2018. Deixe o campo CEST em branco na nota.</p>`
   :`${cs.length?`<p class="sub">${cs.length>1?'Este NCM aparece em mais de um item. O CEST certo é o que tem a <b>descrição</b> igual à do produto:':'Confira se a descrição combina com o produto:'}</p>${cs.map(opC).join('')}`:`<p><span class="tag nao">Sem CEST na venda comum</span></p><p>Este NCM só aparece no Convênio para venda porta a porta.</p>`}
@@ -253,6 +298,7 @@ function render(){
    <section><h3>CEST</h3>${cestHtml}</section>
    <section><h3>ICMS no Simples (MG)</h3>${icms}</section>
    <section><h3>PIS/COFINS</h3>${monoHtml}</section>
+   <section><h3>Reforma Tributária (IBS/CBS)</h3>${reformaHtml}</section>
   </div>
   <h3>Antes de cadastrar</h3>
   <ul class="chk"><li>A descrição do NCM${cs.length?' e a do CEST':''} combinam com o produto?</li><li>O NCM é o mesmo da nota do fornecedor? Se for diferente, confirme com ele.</li><li>Na dúvida, valide com o contador antes de emitir notas.</li></ul>
@@ -261,11 +307,13 @@ function render(){
 }
 
 function resumo(){
- const n=estado.ncm,c=estado.cest,st=c&&D.mg.st[c],mono=monoDo(n),cam=caminho(n);
+ const n=estado.ncm,c=estado.cest,sm=stMG(c),mono=monoDo(n),cam=caminho(n),rf=reformaDo(n).itens.filter(i=>!i.esp);
  const cen={retido:['500','5405'],fab:['201/202','5401'],terc:['201/202','5403']}[estado.cenario];
- return [`Produto: ${estado.consulta}`,`NCM: ${fmt(n)} – ${cam.at(-1).d}`,`CEST: ${c||'sem CEST'}`,
-  st?`ICMS MG: com ST (MVA ${st[0]}%) – CSOSN ${cen[0]} – CFOP ${cen[1]}`:'ICMS MG: sem ST – CSOSN 102 – CFOP 5102',
+ const imune=IMUNE.some(p=>n.startsWith(p));
+ return [`Produto: ${estado.consulta}`,`NCM: ${fmt(n)} – ${cam.at(-1).d}`,`CEST: ${c===null?'A ESCOLHER (mais de uma opção)':c||'sem CEST'}`,
+  c===null?'ICMS MG: depende do CEST':sm.s==='st'?`ICMS MG: com ST${sm.mva&&sm.mva!=='-'?` (MVA ${sm.mva}%)`:''} – CSOSN ${cen[0]} – CFOP ${cen[1]}`:(sm.s==='ausente'||sm.s==='verificar')?'ICMS MG: CONFERIR COM O CONTADOR':`ICMS MG: sem ST – CSOSN ${imune?'300':'102'} – CFOP 5102`,
   mono.length?'PIS/COFINS: monofásico – CST 04 – segregar no PGDAS-D':'PIS/COFINS: normal no DAS',
+  `Reforma (IBS/CBS): ${rf.length?rf.map(i=>`cClassTrib ${i.cod}`).join(' ou '):'tributação normal (000001)'}${reformaDo(n).seletivo?' – Imposto Seletivo':''}`,
   `Consulta Hábeis em ${new Date().toLocaleDateString('pt-BR')}. Conferir com o contador.`].join('\n');
 }
 

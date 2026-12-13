@@ -1,4 +1,4 @@
-"""Monta web/dados.json a partir das fontes oficiais.
+"""Monta docs/dados.json a partir das fontes oficiais.
 
 Uso:
     python scripts/montar_base.py            # usa o que já está em fontes/
@@ -15,6 +15,7 @@ Fontes (todas públicas e oficiais):
 import datetime as dt
 import html
 import json
+import os
 import re
 import subprocess
 import sys
@@ -23,7 +24,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 FONTES = RAIZ / "fontes"
-SAIDA = RAIZ / "web" / "dados.json"
+SAIDA = RAIZ / "docs" / "dados.json"
 HOJE = dt.date.today()
 
 URLS = {
@@ -42,7 +43,7 @@ SPED_TAB = "http://www.sped.fazenda.gov.br/spedtabelas/wsconsulta/obterTabela.as
 def baixar(url, destino):
     print("baixando", destino.name)
     subprocess.run(
-        ["curl", "-sSL", "-m", "120", "-A", "Mozilla/5.0", "-o", str(destino), url],
+        ["curl", "-sSfL", "--retry", "3", "--retry-delay", "10", "-m", "180", "-A", "Mozilla/5.0", "-o", str(destino), url],
         check=True,
     )
 
@@ -169,6 +170,12 @@ def montar_mg():
     linhas, cap, ambitos = [], None, {}
     for i in range(3, 8):
         t = ler(f"mg{i}.html", "cp1252")
+        # âmbitos de aplicação ("17.1 Interno e nas seguintes UF...", "17.4 Inaplicabilidade do regime...")
+        plano = texto(t)
+        for m in re.finditer(r"(?<![\d.,])(\d{1,2}\.\d{1,2}) (?=Interno|Inaplicabilidade|Nas |Operaç)", plano):
+            fim = re.search(r"(?<![\d.,])\d{1,2}\.\d{1,2} (?:Interno|Inaplicabilidade|Nas |Operaç)|ITEM CEST|\d{1,2}\. [A-ZÀ-Ü]{4}", plano[m.end():])
+            trecho = plano[m.start(): m.end() + (fim.start() if fim else 400)].strip()
+            ambitos.setdefault(m.group(1), trecho[:600])
         k = re.search(r"PASS\S+VEIS\s+DE\s+SEREM\s+FABRICADAS", t)
         for m in re.finditer(r"<tr.*?</tr>", t, re.S | re.I):
             parte = 3 if (k and m.start() > k.start()) else 2
@@ -177,8 +184,6 @@ def montar_mg():
             if len(ne) == 1 and re.fullmatch(r"\d{1,2}\. \S.*", ne[0]) and ne[0].upper() == ne[0] and len(ne[0]) < 200:
                 cap = ne[0]
                 continue
-            if len(ne) == 1 and cap and parte == 2 and re.match(r"\d{1,2}\.\d{1,2} ", ne[0]):
-                ambitos[ne[0].split(" ")[0]] = ne[0]
             idx = [j for j, x in enumerate(tds) if re.fullmatch(r"\d{2}\.\d{3}\.\d{2}", x)]
             if idx and idx[0] >= 1 and len(tds) >= idx[0] + 3:
                 j = idx[0]
@@ -187,7 +192,16 @@ def montar_mg():
     st, escala = {}, {}
     for r in linhas:
         if r["parte"] == 2 and r["cest"] not in st:
-            st[r["cest"]] = [r["mva"], r["ambito"], re.sub(r"^\d+\.\s*", "", r["cap"] or "").capitalize(), r["desc"]]
+            codigos = re.findall(r"\d{1,2}\.\d{1,2}", r["ambito"])
+            textos = [ambitos.get(a, "") for a in codigos]
+            # "Interno..." = ST nas operações internas; "Inaplicabilidade..." = item listado, mas sem ST em MG
+            if any(x.split(" ", 1)[-1].startswith("Interno") for x in textos):
+                situacao = "st"
+            elif textos and all("Inaplicabilidade" in x for x in textos):
+                situacao = "inaplicavel"
+            else:
+                situacao = "verificar"
+            st[r["cest"]] = [r["mva"], r["ambito"], situacao, r["desc"]]
         elif r["parte"] == 3:
             escala[r["cest"]] = 1
     print("ST MG:", len(st), "itens na Parte 2;", len(escala), "na Parte 3 (escala industrial não relevante)")
@@ -255,13 +269,129 @@ def montar_mono():
     return unicos, an1, an2
 
 
+# ---------- Reforma Tributária (IBS/CBS e Imposto Seletivo) ----------
+# Banco oficial da Calculadora de Tributos da Receita Federal (SQLite gerado por migrações Flyway).
+RTC_REPO = "receitafederal/calculadora-rtc-regime-regular"
+RTC_RAW = f"https://raw.githubusercontent.com/{RTC_REPO}/main/flyway/sql"
+# Tratamentos que dependem do produto e não de uma lista de NCM (texto vem do próprio banco)
+RTC_POR_PRODUTO = {
+    "3003": ["200032", "200009"], "3004": ["200032", "200009"], "3002": ["200053"], "9619": ["200013"],
+    "4901": ["410008"], "4902": ["410008"], "4903": ["410008"], "4904": ["410008"],  # livros, jornais, periódicos (imunidade)
+}
+
+
+def baixar_reforma():
+    pasta = FONTES / "rtc"
+    (pasta / "manutencao").mkdir(parents=True, exist_ok=True)
+    for f in ("beforeMigrate.sql", "B0001__sistema_tributario_completo.sql", "afterMigrate.sql"):
+        baixar(f"{RTC_RAW}/criacao/{f}", pasta / f)
+    lista = subprocess.run(
+        ["curl", "-sSfL", "--retry", "3", "-m", "60", *(["-H", f"Authorization: Bearer {os.environ['GITHUB_TOKEN']}"] if os.environ.get("GITHUB_TOKEN") else []),
+         f"https://api.github.com/repos/{RTC_REPO}/contents/flyway/sql/manutencao"],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    nomes = [x["name"] for x in json.loads(lista) if x["name"].endswith(".sql")]
+    for n in nomes:
+        destino = pasta / "manutencao" / n
+        if not destino.exists():  # migrações antigas não mudam
+            baixar(f"{RTC_RAW}/manutencao/{n}", destino)
+
+
+def montar_reforma():
+    import sqlite3
+    import tempfile
+
+    pasta = FONTES / "rtc"
+    arq = Path(tempfile.gettempdir()) / "rtc_consulta.db"
+    arq.unlink(missing_ok=True)
+    db = sqlite3.connect(arq)
+    migr = sorted((pasta / "manutencao").glob("V*.sql"), key=lambda f: int(re.search(r"V(\d+)", f.name).group(1)))
+    for f in [pasta / "beforeMigrate.sql", pasta / "B0001__sistema_tributario_completo.sql", *migr, pasta / "afterMigrate.sql"]:
+        db.executescript("PRAGMA foreign_keys=OFF;\n" + f.read_text(encoding="utf-8"))
+    falhas = db.execute("PRAGMA foreign_key_check").fetchall()
+    if falhas:
+        sys.exit(f"Banco da Reforma inconsistente: {falhas[:5]}")
+    versao = db.execute("select * from VERSAO_BASE_DADO order by 1 desc limit 1").fetchone()
+    ref = max(HOJE, dt.date(2027, 1, 1)).isoformat()
+    vig = lambda p: f"{p}_INICIO_VIGENCIA<='{ref}' and ({p}_FIM_VIGENCIA is null or {p}_FIM_VIGENCIA>='{ref}')"
+    # classificação é de IBS/CBS quando tem percentual de redução para a CBS (TBTO_ID 2); as do IS não têm
+    classes = {}
+    for cid, cod, desc, cst, red, tipo in db.execute(f"""
+        select ct.CLTR_ID, ct.CLTR_CD, ct.CLTR_DESCRICAO, st.SITR_CD, p.PERE_VALOR, ct.CLTR_TIPO_ALIQUOTA
+        from CLASSIFICACAO_TRIBUTARIA ct join SITUACAO_TRIBUTARIA st on st.SITR_ID=ct.CLTR_SITR_ID
+        join PERCENTUAL_REDUCAO p on p.PERE_CLTR_ID=ct.CLTR_ID and p.PERE_TBTO_ID=2 and {vig('p.PERE')}
+        where {vig('ct.CLTR')}"""):
+        lei = db.execute(f"""select fl.FDLG_TEXTO_CURTO from FUNDAMENTACAO_CLASSIFICACAO fc join FUNDAMENTACAO_LEGAL fl on fl.FDLG_ID=fc.FDCL_FDLG_ID
+            where fc.FDCL_CLTR_ID=? and {vig('fc.FDCL')} limit 1""", (cid,)).fetchone()
+        classes[cid] = dict(cod=cod, desc=desc.strip(), cst=cst, red=red, tipo=tipo, lei=lei[0] if lei else "")
+    # classificações sem redução (imunidade, por exemplo) que a página usa por produto
+    for cod in {c for v in RTC_POR_PRODUTO.values() for c in v} - {c["cod"] for c in classes.values()}:
+        r = db.execute(f"""select ct.CLTR_ID, ct.CLTR_DESCRICAO, st.SITR_CD, ct.CLTR_TIPO_ALIQUOTA
+            from CLASSIFICACAO_TRIBUTARIA ct join SITUACAO_TRIBUTARIA st on st.SITR_ID=ct.CLTR_SITR_ID
+            join TRIBUTO_SITUACAO_TRIBUTARIA t on t.TRST_SITR_ID=st.SITR_ID and t.TRST_TBTO_ID=2
+            where ct.CLTR_CD=? and {vig('ct.CLTR')}""", (cod,)).fetchone()
+        if r:
+            lei = db.execute(f"""select fl.FDLG_TEXTO_CURTO from FUNDAMENTACAO_CLASSIFICACAO fc join FUNDAMENTACAO_LEGAL fl on fl.FDLG_ID=fc.FDCL_FDLG_ID
+                where fc.FDCL_CLTR_ID=? and {vig('fc.FDCL')} limit 1""", (r[0],)).fetchone()
+            classes[r[0]] = dict(cod=cod, desc=r[1].strip(), cst=r[2], red=0.0, tipo=r[3], lei=lei[0] if lei else "")
+    ncm = []
+    for na_id, cod_ncm, cid, anexo, item, texto_item in db.execute(f"""
+        select na.NCMA_ID, na.NCMA_NCM_CD, na.NCMA_CLTR_ID, a.ANXO_NUMERO, a.ANXO_NUMERO_ITEM, a.ANXO_TEXTO_ITEM
+        from NCM_APLICAVEL na left join ANEXO a on a.ANXO_ID=na.NCMA_ANXO_ID where {vig('na.NCMA')}"""):
+        if cid not in classes:
+            continue
+        exc = [r[0] for r in db.execute(f"select ENCM_NCM_CD from EXCECAO_NCM_APLICAVEL where ENCM_NCMA_ID=? and {vig('ENCM')}", (na_id,))]
+        ncm.append([so_digitos(cod_ncm), classes[cid]["cod"], exc, anexo or "", item or "", (texto_item or "").strip()])
+    usados = {r[1] for r in ncm} | {c for v in RTC_POR_PRODUTO.values() for c in v}
+    tab = {c["cod"]: [c["desc"], c["cst"], c["red"], c["tipo"], c["lei"]] for c in classes.values() if c["cod"] in usados or c["cod"] == "000001"}
+    falta = [c for v in RTC_POR_PRODUTO.values() for c in v if c not in tab]
+    if falta:
+        sys.exit(f"cClassTrib esperado não existe mais no banco da Reforma: {falta}")
+    seletivo = []
+    for tabela, col in (("ALIQUOTA_AD_VALOREM_PRODUTO", "AAVP"), ("ALIQUOTA_AD_REM_PRODUTO", "AARP")):
+        for (c,) in db.execute(f"select distinct {col}_NCM_CD from {tabela} where {vig(col)}"):
+            seletivo.append(so_digitos(c))
+    db.close()
+    arq.unlink(missing_ok=True)
+    print("Reforma:", len(ncm), "vínculos NCM x cClassTrib,", len(tab), "classificações,", len(set(seletivo)), "NCMs no Imposto Seletivo; banco", versao[-1] if versao else "?")
+    return dict(versao=str(versao[-1]) if versao else "", versaoDesc=str(versao[2]) if versao else "", referencia=ref, classes=tab, ncm=ncm,
+                porProduto=RTC_POR_PRODUTO, seletivo=sorted(set(seletivo)))
+
+
+def marcar_antigos(dados):
+    """Listas oficiais às vezes citam NCMs que deixaram de existir (ex.: mudança da NCM em 2022).
+    Para cada prefixo sem NCM vigente, guarda o maior prefixo ainda existente, para a página avisar."""
+    folhas = [c for c in dados["ncm"] if len(c) == 8]
+    prefixos = set()
+    for c in folhas:
+        for n in range(2, 9):
+            prefixos.add(c[:n])
+    todos = [p for r in dados["cest"] for p in r[1]]
+    todos += [p for r in dados["mono"]["sped"] for p in r[3] if p]
+    todos += [p for p, _ in dados["mono"]["autopecas1"]] + [p for p, _ in dados["mono"]["autopecas2"]]
+    todos += [r[0] for r in dados["reforma"]["ncm"]] + dados["reforma"]["seletivo"]
+    antigos, sem_par = {}, []
+    for p in set(todos):
+        if p in prefixos:
+            continue
+        base = next((p[:n] for n in range(len(p) - 1, 3, -1) if p[:n] in prefixos), None)
+        if base:
+            antigos[p] = base
+        else:
+            sem_par.append(p)
+    print("Códigos antigos nas listas oficiais:", len(antigos), "com correspondência;", len(sem_par), "sem correspondência", sorted(sem_par))
+    return antigos, sorted(sem_par)
+
+
 def main():
     if "--baixar" in sys.argv:
         baixar_tudo()
+        baixar_reforma()
     ncm, ncm_meta = montar_ncm()
     cest = montar_cest()
     st, escala, ambitos = montar_mg()
     mono, an1, an2 = montar_mono()
+    reforma = montar_reforma()
     # conferências de segurança
     dup = [c for c, n in Counter(r[0] for r in cest).items() if n > 1]
     assert not dup, f"CEST duplicado: {dup}"
@@ -281,7 +411,10 @@ def main():
         cest=cest,
         mg=dict(st=st, escala=escala, ambitos=ambitos),
         mono=dict(sped=mono, autopecas1=an1, autopecas2=an2),
+        reforma=reforma,
     )
+    dados["fontes"]["reforma"] = f"Calculadora de Tributos da Receita Federal (banco {reforma['versao']}), LC 214/2025"
+    dados["antigos"], dados["semPar"] = marcar_antigos(dados)
     SAIDA.write_text(json.dumps(dados, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("gravado", SAIDA, round(SAIDA.stat().st_size / 1024), "KB")
 
