@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta tributária Hábeis</title>
+<meta name="claude:search" content="Ferramenta de consulta tributária por NCM ou descrição do produto, com sugestão de NCM por IA, CEST do Convênio ICMS 142/2018, substituição tributária em Minas Gerais e PIS/COFINS monofásico. Mostra CSOSN, CFOP e como declarar no PGDAS-D para empresas do Simples Nacional. Visual roxo com campo de busca grande e cartões de resultado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700;800&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--roxo:#A625D6;--verde:#B3FA14;--escuro:#14101A;
+--bg:light-dark(#F4F2F7,#14101A);--card:light-dark(#fff,#1E1726);--ink:light-dark(#14101A,#F1ECF6);--sub:light-dark(#5B5266,#B5AAC2);
+--linha:light-dark(#E2DCE9,#332A3D);--roxo-t:light-dark(#8A1AB5,#D89AF5);--ok:light-dark(#11703A,#7FE0A6);--alerta:light-dark(#9A4A00,#FFB566);--alerta-bg:light-dark(#FFF4E5,#2E2112);--ok-bg:light-dark(#E8F7EE,#142A1D)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--roxo);color:#fff;padding-block:28px 36px}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.marca i{width:22px;height:22px;border-radius:6px;background:var(--verde);display:inline-block}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:18px 0 6px;letter-spacing:-.02em}
+header p{margin:0 0 22px;max-width:62ch;color:#F3E6FA}
+form{display:flex;gap:10px;flex-wrap:wrap}
+#q{flex:1 1 320px;font:inherit;font-size:18px;padding:14px 16px;border-radius:12px;border:2px solid transparent;background:#fff;color:#14101A;min-height:54px}
+#q:focus{outline:none;border-color:var(--verde)}
+button{font:inherit;font-weight:700;border-radius:12px;border:0;cursor:pointer;min-height:44px;padding:0 18px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+#ir{background:var(--escuro);color:#fff;font-size:17px;padding:0 26px;min-height:54px}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:14px;align-items:center}
+.ex button{background:rgba(255,255,255,.16);color:#fff;font-weight:500;min-height:36px;padding:0 12px;border-radius:99px}
+.ex button:hover{background:rgba(255,255,255,.26)}
+main{padding-block:28px 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:1000px){.grid.dois{grid-template-columns:minmax(0,360px) minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:20px}
+.card h2{font-size:20px;margin:0 0 4px;line-height:1.2}
+.card h3{font-size:16px;margin:18px 0 6px}
+.sub{color:var(--sub);font-size:14px}
+.cod{font-family:"Geist Mono",ui-monospace,monospace;font-weight:500;letter-spacing:.01em}
+.ncm-grande{font-size:clamp(30px,4.5vw,44px);font-weight:800;line-height:1.05;font-family:"Geist Mono",ui-monospace,monospace;color:var(--roxo-t)}
+.cam{list-style:none;margin:10px 0 0;padding:0;font-size:14px;color:var(--sub)}
+.cam li{padding:2px 0 2px calc(var(--n)*14px)}
+.cam li:last-child{color:var(--ink);font-weight:500;font-size:16px}
+.cam b{font-family:"Geist Mono",monospace;font-weight:500;margin-right:6px;color:var(--sub)}
+.blocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:18px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--cinza,#F4F2F7);color:#14101A}
+.tag.sim{background:var(--alerta-bg);color:var(--alerta)}
+.tag.nao{background:var(--ok-bg);color:var(--ok)}
+.tag.ia{background:var(--roxo);color:#fff}
+.op{display:block;border:1px solid var(--linha);border-radius:12px;padding:12px 14px;margin-top:8px;cursor:pointer;background:transparent;width:100%;text-align:left;color:var(--ink);font-weight:400}
+.op:hover{border-color:var(--roxo)}
+.op[aria-pressed=true]{border:2px solid var(--roxo);padding:11px 13px}
+.op .cod{color:var(--roxo-t);font-weight:700}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0 0;font-size:15px}
+.res dt{color:var(--sub)}
+.res dd{margin:0;font-weight:500}
+.big{font-size:26px;font-weight:800;font-family:"Geist Mono",monospace;color:var(--roxo-t)}
+.aviso{border-left:4px solid var(--roxo);background:light-dark(#F7EEFC,#261A31);padding:12px 14px;border-radius:0 10px 10px 0;font-size:14px;margin-top:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.seg button{background:transparent;border:1px solid var(--linha);color:var(--ink);font-weight:500;font-size:14px;text-align:left;padding:8px 12px}
+.seg button[aria-pressed=true]{background:var(--roxo);color:#fff;border-color:var(--roxo)}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.acoes button{background:var(--roxo);color:#fff}
+.acoes button.sec{background:transparent;color:var(--roxo-t);border:2px solid var(--roxo)}
+ul.chk{padding-left:20px;margin:8px 0 0;font-size:15px}
+.ia-box{margin-top:14px}
+.ia-box p{margin:6px 0}
+.vazio{color:var(--sub);text-align:center;padding:30px 10px}
+footer{border-top:1px solid var(--linha);padding-block:22px 34px;font-size:14px;color:var(--sub)}
+footer ul{margin:6px 0 0;padding-left:20px}
+.carreg{height:4px;background:var(--linha);border-radius:4px;overflow:hidden;margin-top:12px}
+.carreg i{display:block;height:100%;background:var(--roxo);width:0}
+#hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#hist button{background:transparent;border:1px solid var(--linha);color:var(--ink);font-weight:500;font-size:13px;min-height:36px;padding:0 10px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.op,.ex button{transition:border-color .15s,background .15s}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="in">
+  <div class="marca"><i aria-hidden="true"></i>Hábeis Soluções</div>
+  <h1>Consulta tributária</h1>
+  <p>Digite o NCM ou descreva o produto. A página mostra o NCM oficial, o CEST, a substituição tributária em MG e o PIS/COFINS monofásico, com o CSOSN e o CFOP para quem é do Simples Nacional.</p>
+  <form id="f" autocomplete="off">
+   <label for="q" class="sub" hidden>NCM ou descrição do produto</label>
+   <input id="q" name="q" placeholder="Ex.: 2309.10.00 ou ração para cachorro 15 kg" aria-label="NCM ou descrição do produto">
+   <button id="ir" type="submit">Consultar</button>
+  </form>
+  <div class="ex"><span>Exemplos:</span>
+   <button type="button" data-q="2309.10.00">2309.10.00</button>
+   <button type="button" data-q="Shampoo anticaspa 200 ml">Shampoo anticaspa</button>
+   <button type="button" data-q="Cerveja lata 350 ml">Cerveja lata</button>
+   <button type="button" data-q="Pastilha de freio para carro">Pastilha de freio</button>
+  </div>
+  <div id="hist" aria-label="Consultas recentes"></div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="in">
+  <div id="carga" class="card"><p>Carregando as tabelas oficiais…</p><div class="carreg"><i id="barra"></i></div><p class="sub" id="bytes"></p></div>
+  <div id="saida"></div>
+ </div>
+</main>
+
+<footer class="band">
+ <div class="in">
+  <strong>Ferramenta de apoio ao cadastro.</strong> Confira o resultado com o contador da empresa antes de emitir notas. Ela cobre ICMS em Minas Gerais e PIS/COFINS. IPI, outros estados e a Reforma Tributária (IBS/CBS) ainda não estão incluídos.
+  <div>Fontes oficiais usadas (base gerada em <span id="gerado"></span>):</div>
+  <ul id="fontes"></ul>
+ </div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const dig=s=>String(s).replace(/\D/g,'');
+const fmt=c=>c.length===8?`${c.slice(0,4)}.${c.slice(4,6)}.${c.slice(6)}`:c.length>4?`${c.slice(0,4)}.${c.slice(4)}`:c;
+const limpa=d=>String(d).replace(/^[-–\s]+/,'').replace(/:$/,'');
+const STOP=new Set('de da do das dos para com sem em e ou a o as os um uma tipo marca kg g ml l lt litro litros unidade un cx pct pacote embalagem gramas'.split(' '));
+
+let D=null, folhas=[], idx=[], sample=null;
+let estado={ncm:null,cest:null,cenario:'retido',ia:null,consulta:''};
+
+// ---------- carga da base ----------
+async function carregar(){
+ const r=await fetch('dados.json');
+ const total=+r.headers.get('Content-Length')||1270000;
+ const rd=r.body.getReader();let rec=0,partes=[];
+ for(;;){const {done,value}=await rd.read();if(done)break;partes.push(value);rec+=value.length;
+  $('#barra').style.width=Math.min(100,rec/total*100)+'%';$('#bytes').textContent=`${Math.round(rec/1024)} KB recebidos`;}
+ const txt=new TextDecoder().decode(await new Blob(partes).arrayBuffer());
+ D=JSON.parse(txt);
+ folhas=Object.keys(D.ncm).filter(c=>c.length===8).sort();
+ idx=folhas.map(c=>{const cam=caminho(c);return {c,leaf:norm(cam.at(-1).d),all:norm(cam.map(x=>x.d).join(' '))}});
+ $('#gerado').textContent=D.gerado.split('-').reverse().join('/');
+ $('#fontes').innerHTML=Object.values(D.fontes).map(f=>`<li>${esc(f)}</li>`).join('');
+ $('#carga').hidden=true;
+}
+function caminho(c){const out=[];for(const n of [2,4,5,6,7,8]){const k=c.slice(0,n);if(k.length===n&&D.ncm[k])out.push({c:k,d:limpa(D.ncm[k])});}return out}
+
+// ---------- regras ----------
+const portaAPorta=c=>c.startsWith('28.');
+const cestsDo=n=>D.cest.filter(r=>r[1].some(p=>n.startsWith(p))).map(r=>({cest:r[0],ncmTxt:r[2],desc:r[3],seg:r[4]}));
+function monoDo(n){
+ const out=[];
+ for(const [tab,cod,desc,ncms,exc,exipi,nota] of D.mono.sped){
+  if(ncms.some(p=>p&&n.startsWith(p))&&!exc.some(p=>n.startsWith(p)))out.push({fonte:'Tabela '+tab+' da EFD-Contribuições (cód. '+cod+')',desc,cond:exipi?`Somente se o produto for o Ex ${exipi} da TIPI.`:(nota||'')});
+ }
+ for(const [p,ex] of D.mono.autopecas1)if(n.startsWith(p))out.push({fonte:'Lei 10.485/2002, Anexo I',desc:'Autopeças',cond:ex?`Somente o ${ex} da TIPI.`:''});
+ for(const [p,txt] of D.mono.autopecas2)if(n.startsWith(p))out.push({fonte:'Lei 10.485/2002, Anexo II',desc:txt.replace(/^\d+\.\s*/,''),cond:'Somente se o produto tiver a aplicação descrita.'});
+ const vistos=new Set();return out.filter(o=>{const k=o.desc.slice(0,60)+o.cond;if(vistos.has(k))return false;vistos.add(k);return true});
+}
+const SIN={shampoo:'xampu',xampoo:'xampu',condicionador:'capilares',cachorro:'caes',cao:'caes',gato:'gatos',racao:'animais',pet:'caes',pastilha:'friccao',lona:'friccao',refrigerante:'bebidas',suco:'sucos',cerveja:'cervejas',chope:'cervejas',celular:'telefones',smartphone:'telefones',notebook:'portateis',biscoito:'bolachas',bolacha:'bolachas',salgadinho:'salgados',fralda:'fraldas',absorvente:'absorventes',sabonete:'saboes',detergente:'detergentes',desinfetante:'desinfetantes',remedio:'medicamentos',vacina:'vacinas',pneu:'pneumaticos',oleo:'oleos',lubrificante:'lubrificantes',tinta:'tintas',parafuso:'parafusos',sorvete:'sorvetes',chocolate:'chocolate',cafe:'cafe',arroz:'arroz',feijao:'feijao',leite:'leite',queijo:'queijos',carne:'carnes',frango:'galos',linguica:'enchidos',salsicha:'enchidos',agua:'aguas',vinho:'vinhos',cachaca:'cachaca',batom:'labios',perfume:'perfumes',esmalte:'unhas',creme:'cremes'};
+function buscaLocal(texto,lim=12){
+ const t=norm(texto).split(/[^a-z0-9]+/).map(w=>SIN[w]??w).filter(w=>w.length>=3&&!STOP.has(w)&&!/^\d+$/.test(w)).map(w=>w.length>4?w.replace(/(s|es)$/,''):w);
+ if(!t.length)return [];
+ const res=[];
+ const rx=t.map(w=>new RegExp('(^|[^a-z0-9])'+w));
+ for(const it of idx){let s=0,hit=0;for(const r of rx){if(r.test(it.leaf)){s+=3;hit++}else if(r.test(it.all)){s+=1;hit++}}
+  if(hit)res.push({c:it.c,s:s+hit*2+(hit===t.length?4:0)-(/^outr/.test(it.leaf)?1:0)})}
+ return res.sort((a,b)=>b.s-a.s).slice(0,lim).map(r=>r.c);
+}
+
+// ---------- consulta ----------
+async function consultar(q){
+ q=q.trim();if(!q||!D)return;
+ estado={ncm:null,cest:null,cenario:'retido',ia:null,consulta:q};
+ guardarHist(q);
+ const d=dig(q);
+ if(/^[\d.\s-]+$/.test(q)&&d.length>=2){porNcm(d);return}
+ porDescricao(q);
+}
+function porNcm(d){
+ if(d.length===8&&D.ncm[d]){escolherNcm(d);return}
+ const filhos=folhas.filter(c=>c.startsWith(d));
+ if(!filhos.length){$('#saida').innerHTML=`<div class="card"><h2>NCM ${esc(fmt(d))} não existe na tabela vigente</h2><p>Confira os dígitos. Um NCM inválido faz a nota ser rejeitada. Se o código veio da nota do fornecedor, peça a correção a ele.</p></div>`;return}
+ $('#saida').innerHTML=`<div class="card"><h2>${esc(fmt(d))} não é um NCM completo</h2><p class="sub">Escolha o código de 8 dígitos que corresponde ao produto:</p>${filhos.slice(0,60).map(opNcm).join('')}${filhos.length>60?`<p class="sub">Mostrando 60 de ${filhos.length}. Digite mais dígitos para filtrar.</p>`:''}</div>`;
+}
+const opNcm=c=>{const cam=caminho(c);return `<button class="op" data-ncm="${c}"><span class="cod">${fmt(c)}</span> · ${esc(cam.at(-1).d)}<div class="sub">${esc(cam.slice(0,-1).map(x=>x.d).slice(-2).join(' › '))}</div></button>`};
+
+function porDescricao(q){
+ const loc=buscaLocal(q);
+ $('#saida').innerHTML=`<div class="grid dois">
+  <div class="card"><h2>Possíveis NCMs</h2><p class="sub">Para “${esc(q)}”. Toque no que corresponde ao produto.</p>
+   <div id="iaArea" class="ia-box"></div>
+   <h3>Pela tabela oficial</h3>${loc.length?loc.map(opNcm).join(''):'<p class="sub">Nenhum termo encontrado na tabela. Tente outra palavra.</p>'}</div>
+  <div id="det"><div class="card vazio">Escolha um NCM para ver o CEST e a tributação.</div></div></div>`;
+ pedirIA(q);
+}
+
+function escolherNcm(n,cestSug){
+ estado.ncm=n;
+ const cs=cestsDo(n).filter(x=>!portaAPorta(x.cest));
+ estado.cest=cestSug&&cestsDo(n).some(x=>x.cest===cestSug)?cestSug:cs.length===1?cs[0].cest:cs.length===0?'':null;
+ if(!$('#det')){$('#saida').innerHTML='<div id="det"></div>'}
+ document.querySelectorAll('[data-ncm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ncm===n));
+ render();
+ if(innerWidth<1000)$('#det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+
+function render(){
+ const n=estado.ncm, cam=caminho(n), todos=cestsDo(n), cs=todos.filter(x=>!portaAPorta(x.cest)), pp=todos.filter(x=>portaAPorta(x.cest)), mono=monoDo(n);
+ const c=estado.cest, st=c&&D.mg.st[c], escala=c&&D.mg.escala.includes(c);
+ const amb=st?(st[1]||'').split(/\s+/).filter(x=>/^\d+\.\d+$/.test(x)).map(a=>D.mg.ambitos[a]).filter(Boolean):[];
+ const pend=c===null;
+ const opC=x=>`<button class="op" data-cest="${esc(x.cest)}" aria-pressed="${x.cest===c}"><span class="cod">${esc(x.cest)}</span> · ${esc(x.seg)}<div>${esc(x.desc)}</div><div class="sub">NCM no convênio: ${esc(x.ncmTxt)}</div></button>`;
+ let icms;
+ if(pend) icms=`<p>Escolha o CEST acima. A substituição tributária depende dele.</p>`;
+ else if(st){
+  const cen=estado.cenario;
+  const cfg={retido:['500','5405','6404','O fornecedor já reteve o ICMS-ST na nota de compra (ou você recolheu o ST na entrada).'],
+   fab:['201 ou 202','5401','6401','Você fabrica o produto e é o responsável por reter o ICMS-ST.'],
+   terc:['201 ou 202','5403','6403','Você vende para outra empresa e é o responsável pela retenção (por exemplo, importador ou atacadista designado).']}[cen];
+  icms=`<p><span class="tag sim">Tem substituição tributária em MG</span></p>
+  <dl class="res"><dt>Capítulo</dt><dd>${esc(st[2])}</dd><dt>MVA original</dt><dd>${esc(st[0]&&st[0]!=='-'?st[0]+'%':'não se aplica')}</dd></dl>
+  ${amb.length?`<p class="sub">Âmbito: ${amb.map(esc).join(' · ')}</p>`:''}
+  <h3>Qual é o seu caso?</h3>
+  <div class="seg" role="group" aria-label="Situação da empresa">
+   <button data-cen="retido" aria-pressed="${cen==='retido'}">Revendo, ICMS-ST já pago</button>
+   <button data-cen="fab" aria-pressed="${cen==='fab'}">Eu fabrico</button>
+   <button data-cen="terc" aria-pressed="${cen==='terc'}">Eu retenho o ST na revenda</button></div>
+  <p class="sub">${cfg[3]}</p>
+  <dl class="res"><dt>CSOSN</dt><dd class="big">${cfg[0]}</dd><dt>CFOP em MG</dt><dd class="cod">${cfg[1]}</dd><dt>CFOP fora de MG</dt><dd class="cod">${cfg[2]}</dd></dl>
+  <div class="aviso">${cen==='retido'?'No PGDAS-D, declare essa receita como <b>com substituição tributária</b>: o ICMS não é cobrado de novo no DAS. Comprou de outro estado sem retenção? Você recolhe o ICMS-ST na entrada e depois vende assim.':'CSOSN 201 quando a venda permite crédito de ICMS ao comprador, 202 quando não permite. Quem retém ST precisa de inscrição e cálculo da MVA: confirme com o contador.'}${escala?' <br>Este item também está na lista de <b>fabricante em escala industrial não relevante</b> (Parte 3): se a empresa for desse tipo, a ST pode não se aplicar.':''}</div>`;
+ } else {
+  icms=`<p><span class="tag nao">Sem substituição tributária em MG</span></p>
+  <dl class="res"><dt>CSOSN</dt><dd class="big">102</dd><dt>CFOP em MG</dt><dd class="cod">5102 revenda · 5101 produção própria</dd><dt>CFOP fora de MG</dt><dd class="cod">6102 · 6101</dd></dl>
+  <p class="sub">Use 101 só na venda para outra empresa, quando o contador orientar a destacar o crédito de ICMS. O ICMS é pago dentro do DAS.</p>`;
+ }
+ const nenhum=`<button class="op" data-cest="" aria-pressed="${c===''}"><b>${cs.length?'Nenhum desses':'Sem CEST'}</b><div class="sub">${cs.length?'O produto não se encaixa em nenhuma descrição: fica sem CEST e sem ST.':'Venda comum (não é porta a porta).'}</div></button>`;
+ const cestHtml=(!cs.length&&!pp.length)?`<p><span class="tag nao">Sem CEST</span></p><p>Este NCM não está no Convênio ICMS 142/2018. Deixe o campo CEST em branco na nota.</p>`
+  :`${cs.length?`<p class="sub">${cs.length>1?'Este NCM aparece em mais de um item. O CEST certo é o que tem a <b>descrição</b> igual à do produto:':'Confira se a descrição combina com o produto:'}</p>${cs.map(opC).join('')}`:`<p><span class="tag nao">Sem CEST na venda comum</span></p><p>Este NCM só aparece no Convênio para venda porta a porta.</p>`}
+   ${nenhum}
+   ${pp.length?`<details${pp.some(x=>x.cest===c)?' open':''}><summary class="sub" style="margin-top:10px;cursor:pointer">Só se a empresa vende pelo sistema porta a porta (${pp.length})</summary>${pp.map(opC).join('')}</details>`:''}`;
+ const monoHtml=mono.length?`<p><span class="tag sim">Monofásico</span></p>
+   ${mono.slice(0,3).map(m=>`<p><b>${esc(m.desc)}</b><br><span class="sub">${esc(m.fonte)}</span>${m.cond?`<br><span class="tag sim" style="margin-top:4px">${esc(m.cond)}</span>`:''}</p>`).join('')}
+   ${mono.length>3?`<p class="sub">E mais ${mono.length-3} linhas da mesma tabela (variações por embalagem ou comprador).</p>`:''}
+   <dl class="res"><dt>CST PIS/COFINS</dt><dd class="big">04</dd></dl>
+   <div class="aviso">Na revenda, o PIS e a COFINS já foram pagos pelo fabricante. No PGDAS-D, marque a receita como <b>tributação monofásica</b> de PIS/COFINS, que sai do DAS. Se a empresa fabrica ou importa o produto, a regra é outra: fale com o contador.</div>`
+  :`<p><span class="tag nao">Não é monofásico</span></p><p>PIS e COFINS são pagos normalmente dentro do DAS. Na nota, use o CST padrão que o contador definiu para o Simples (é comum 49 ou 99).</p>`;
+ const ia=estado.ia&&estado.ia.ncm===n?`<div class="aviso"><span class="tag ia">Sugestão da IA</span> Confiança ${esc(estado.ia.confianca||'')}. ${esc(estado.ia.motivo||'')}${(estado.ia.perguntas||[]).length?`<br><b>Confirme:</b> ${estado.ia.perguntas.map(esc).join(' ')}`:''}</div>`:'';
+ $('#det').innerHTML=`<div class="card">
+  <div class="sub">NCM</div><div class="ncm-grande">${fmt(n)}</div>
+  <ul class="cam">${cam.map((x,i)=>`<li style="--n:${i}"><b>${esc(fmt(x.c))}</b>${esc(x.d)}</li>`).join('')}</ul>
+  ${ia}
+  <div class="blocos">
+   <section><h3>CEST</h3>${cestHtml}</section>
+   <section><h3>ICMS no Simples (MG)</h3>${icms}</section>
+   <section><h3>PIS/COFINS</h3>${monoHtml}</section>
+  </div>
+  <h3>Antes de cadastrar</h3>
+  <ul class="chk"><li>A descrição do NCM${cs.length?' e a do CEST':''} combinam com o produto?</li><li>O NCM é o mesmo da nota do fornecedor? Se for diferente, confirme com ele.</li><li>Na dúvida, valide com o contador antes de emitir notas.</li></ul>
+  <div class="acoes"><button id="copiar" type="button">Copiar resumo</button><span id="copiado" class="sub" role="status"></span></div>
+ </div>`;
+}
+
+function resumo(){
+ const n=estado.ncm,c=estado.cest,st=c&&D.mg.st[c],mono=monoDo(n),cam=caminho(n);
+ const cen={retido:['500','5405'],fab:['201/202','5401'],terc:['201/202','5403']}[estado.cenario];
+ return [`Produto: ${estado.consulta}`,`NCM: ${fmt(n)} – ${cam.at(-1).d}`,`CEST: ${c||'sem CEST'}`,
+  st?`ICMS MG: com ST (MVA ${st[0]}%) – CSOSN ${cen[0]} – CFOP ${cen[1]}`:'ICMS MG: sem ST – CSOSN 102 – CFOP 5102',
+  mono.length?'PIS/COFINS: monofásico – CST 04 – segregar no PGDAS-D':'PIS/COFINS: normal no DAS',
+  `Consulta Hábeis em ${new Date().toLocaleDateString('pt-BR')}. Conferir com o contador.`].join('\n');
+}
+
+// ---------- IA ----------
+async function pedirIA(q){
+ const area=$('#iaArea');if(!area)return;
+ if(!sample){area.innerHTML='';return}
+ area.innerHTML=`<p class="sub">A IA está analisando a descrição…</p>`;
+ const tools=[
+  {name:'buscar_ncm',description:'Busca na tabela oficial de NCM vigente. Devolve até 15 códigos de 8 dígitos com o caminho da classificação.',inputSchema:{type:'object',properties:{termos:{type:'string'}},required:['termos']},
+   execute:({termos})=>buscaLocal(termos,15).map(c=>({ncm:c,classificacao:caminho(c).map(x=>x.d).join(' > ')}))},
+  {name:'detalhar_ncm',description:'Mostra um código NCM (2 a 8 dígitos): se existe, a classificação, os códigos de 8 dígitos abaixo dele e os CEST possíveis.',inputSchema:{type:'object',properties:{codigo:{type:'string'}},required:['codigo']},
+   execute:({codigo})=>{const d=dig(codigo);const f=folhas.filter(c=>c.startsWith(d)).slice(0,40);
+    return {existe:!!D.ncm[d],classificacao:caminho(d.padEnd(8,'0').slice(0,8)).filter(x=>d.startsWith(x.c)).map(x=>x.d).join(' > '),
+     subcodigos:f.map(c=>({ncm:c,descricao:caminho(c).at(-1).d})),cest:d.length===8?cestsDo(d).map(x=>({cest:x.cest,descricao:x.desc})):[]}}}];
+ const prompt=`Você é especialista em classificação fiscal de mercadorias no Brasil (NCM/SH e CEST).
+Produto descrito pelo usuário: "${q}"
+Tarefa: encontre o NCM de 8 dígitos correto usando SOMENTE a tabela oficial (ferramentas buscar_ncm e detalhar_ncm). Siga as Regras Gerais de Interpretação do SH. Faça várias buscas com sinônimos técnicos (ex.: "shampoo" → "preparações capilares"). Confirme o código escolhido com detalhar_ncm e, se houver CEST, escolha o item cuja descrição corresponde ao produto (ou null se nenhum corresponde).
+Nunca invente código: só use códigos que as ferramentas devolveram.
+Responda APENAS com JSON, sem texto fora dele:
+{"ncm":"8 dígitos","cest":"NN.NNN.NN ou null","confianca":"alta|média|baixa","motivo":"1-2 frases em português simples","alternativas":[{"ncm":"8 dígitos","motivo":"quando usar"}],"perguntas":["dado que falta para ter certeza, se houver"]}`;
+ try{
+  const r=await sample(prompt,{tools,modelTier:'default',cache:false});
+  const m=r.text.match(/\{[\s\S]*\}/);const j=JSON.parse(m[0]);
+  j.ncm=dig(j.ncm);
+  if(!(j.ncm.length===8&&D.ncm[j.ncm]))throw {message:'A IA indicou um código que não existe na tabela; use a lista abaixo.'};
+  const alts=(j.alternativas||[]).map(a=>({...a,ncm:dig(a.ncm)})).filter(a=>a.ncm.length===8&&D.ncm[a.ncm]&&a.ncm!==j.ncm);
+  if(j.cest&&!cestsDo(j.ncm).some(x=>x.cest===j.cest))j.cest=null;
+  estado.ia=j;
+  if($('#iaArea')!==area)return;
+  area.innerHTML=`<h3><span class="tag ia">Sugestão da IA</span></h3>${opNcm(j.ncm)}
+   ${alts.length?`<p class="sub">Outras possibilidades:</p>${alts.map(a=>opNcm(a.ncm)+`<p class="sub" style="margin:2px 0 0">${esc(a.motivo)}</p>`).join('')}`:''}`;
+  if(estado.consulta===q&&!estado.ncm)escolherNcm(j.ncm,j.cest);
+ }catch(e){
+  if(e&&e.code==='not_granted'){area.innerHTML='';return}
+  area.innerHTML=`<p class="sub">${esc(e&&e.code==='rate_limited'?'A IA está ocupada agora. Use a lista da tabela oficial ou tente em alguns minutos.':(e&&e.message)||'Não foi possível obter a sugestão da IA.')}</p>`;
+ }
+}
+
+// ---------- histórico ----------
+function lerHist(){try{return JSON.parse(localStorage.getItem('ct-hist')||'[]')}catch{return []}}
+function guardarHist(q){try{const h=[q,...lerHist().filter(x=>x!==q)].slice(0,6);localStorage.setItem('ct-hist',JSON.stringify(h));mostrarHist()}catch{}}
+function mostrarHist(){const h=lerHist();$('#hist').innerHTML=h.length?`<span class="sub" style="color:#F3E6FA;align-self:center">Recentes:</span>`+h.map(x=>`<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join(''):''}
+
+// ---------- eventos ----------
+$('#f').addEventListener('submit',e=>{e.preventDefault();consultar($('#q').value)});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.q!==undefined){$('#q').value=b.dataset.q;consultar(b.dataset.q)}
+ else if(b.dataset.ncm){estado.cenario='retido';escolherNcm(b.dataset.ncm,estado.ia&&estado.ia.ncm===b.dataset.ncm?estado.ia.cest:null)}
+ else if(b.dataset.cest!==undefined){estado.cest=b.dataset.cest;render()}
+ else if(b.dataset.cen){estado.cenario=b.dataset.cen;render()}
+ else if(b.id==='copiar'){try{await navigator.clipboard.writeText(resumo());$('#copiado').textContent='Resumo copiado.'}catch{$('#copiado').textContent='Não foi possível copiar. Selecione o texto manualmente.'}}
+});
+
+mostrarHist();
+carregar().then(()=>{$('#q').value='2309.10.00';estado.consulta='Ração para cães e gatos (exemplo)';porNcm('23091000')})
+ .catch(()=>{$('#carga').innerHTML='<p>Não foi possível carregar as tabelas. Recarregue a página.</p>'});
+window.claude?.use?.('sample').then(s=>{sample=s}).catch(()=>{});
+}
+</script>
+</body>
+</html>
