@@ -225,27 +225,31 @@ function reformaDo(n){
  itens.sort((a,b)=>a.esp-b.esp||R.classes[b.cod][2]-R.classes[a.cod][2]);
  return {itens,seletivo:R.seletivo.some(p=>bate(n,p))};
 }
-const SIN={shampoo:'xampu',xampoo:'xampu',condicionador:'capilares',cachorro:'caes',cao:'caes',gato:'gatos',racao:'alimentacao',pet:'caes',pastilha:'friccao',lona:'friccao',refrigerante:'edulcorantes',suco:'sucos',cerveja:'cervejas',chope:'cervejas',celular:'telefones',smartphone:'telefones',notebook:'portateis',biscoito:'bolachas',bolacha:'bolachas',salgadinho:'salgados',fralda:'fraldas',absorvente:'absorventes',sabonete:'saboes',detergente:'detergentes',desinfetante:'desinfetantes',remedio:'medicamentos',vacina:'vacinas',pneu:'pneumaticos',oleo:'oleos',lubrificante:'lubrificantes',tinta:'tintas',parafuso:'parafusos',sorvete:'sorvetes',chocolate:'chocolate',cafe:'cafe',arroz:'arroz',feijao:'feijao',leite:'leite',queijo:'queijos',carne:'carnes',frango:'galos',linguica:'enchidos',salsicha:'enchidos',agua:'aguas',vinho:'vinhos',cachaca:'aguardentes',batom:'labios',perfume:'perfumes',esmalte:'unhas',creme:'cremes'};
+const SIN={shampoo:'xampu',xampoo:'xampu',condicionador:'capilares',cachorro:'caes',cao:'caes',gato:'gatos',racao:'alimentacao',pet:'caes',pastilha:'friccao',lona:'friccao',refrigerante:'edulcorantes',suco:'sucos',cerveja:'cervejas',chope:'cervejas',celular:'telefones',smartphone:'telefones',notebook:'portateis',biscoito:'bolachas',bolacha:'bolachas',salgadinho:'salgados',fralda:'fraldas',absorvente:'absorventes',sabonete:'saboes',detergente:'detergentes',desinfetante:'desinfetantes',remedio:'medicamentos',vacina:'vacinas',pneu:'pneumaticos',oleo:'oleos',lubrificante:'lubrificantes',tinta:'tintas',parafuso:'parafusos',sorvete:'sorvetes',chocolate:'chocolate',cafe:'cafe',arroz:'arroz',feijao:'feijao',leite:'leite',queijo:'queijos',carne:'carnes',frango:'gallus',galinha:'gallus',asinha:'asas',asa:'asas',coxa:'coxas',sobrecoxa:'sobrecoxas',peito:'peitos',moela:'moelas',figado:'figados',picanha:'bovina',alcatra:'bovina',patinho:'bovina',contrafile:'bovina',costela:'bovina',boi:'bovina',bovino:'bovina',porco:'suina',suino:'suina',lombo:'suina',pernil:'suina',toucinho:'toucinho',bacon:'toucinho',presunto:'pernas',peru:'perus',mortadela:'enchidos',peixe:'peixes',tilapia:'tilapias',camarao:'camaroes',sardinha:'sardinhas',atum:'atuns',ovo:'ovos',linguica:'enchidos',salsicha:'enchidos',agua:'aguas',vinho:'vinhos',cachaca:'aguardentes',batom:'labios',perfume:'perfumes',esmalte:'unhas',creme:'cremes'};
 // produto popular → posição NCM mais comum no varejo (só reordena a lista; a pessoa confirma)
-const DICA={refrigerante:'2202',refri:'2202',cerveja:'2203',chope:'2203',biscoito:'1905',bolacha:'1905',fralda:'9619',racao:'2309',pneu:'401110',arroz:'100630',feijao:'0713',leite:'0401',acucar:'1701',cafe:'0901',sabonete:'340111',shampoo:'3305',xampu:'3305',sorvete:'2105',chocolate:'1806',vinho:'2204',cachaca:'22084000',agua:'2201',suco:'2009'};
-const PEN=/semeadura|sementeira|desperdicio|residuo|borras|dumpers|reprodutores|para gaseificar/;
+const DICA={frango:'02071',galinha:'02071',asinha:'02071',sobrecoxa:'02071',picanha:'0201',alcatra:'0201',contrafile:'0201',patinho:'0201',bacon:'0210',presunto:'160241',costela:'0201',moida:'0201',peru:'02072',mortadela:'1601',salsicha:'1601',linguica:'1601',tilapia:'0304',camarao:'0306',ovo:'0407',refrigerante:'2202',refri:'2202',cerveja:'2203',chope:'2203',biscoito:'1905',bolacha:'1905',fralda:'9619',racao:'2309',pneu:'401110',arroz:'100630',feijao:'071333',carioca:'07133399',detergente:'3402',celular:'85171300',smartphone:'85171300',mussarela:'04061010',mucarela:'04061010',leite:'0401',acucar:'1701',cafe:'0901',sabonete:'340111',shampoo:'3305',xampu:'3305',sorvete:'2105',chocolate:'1806',vinho:'2204',cachaca:'22084000',agua:'2201',suco:'2009'};
+// expressões de duas ou mais palavras que mudam o produto
+const FRASE=[[/leite condensado/,'040299'],[/oleo (de |para )?motor|oleo lubrificante/,'2710193'],[/coxinha da asa|tulipa de frango/,'02071413']];
+const PEN=/incubacao|perucas|semeadura|sementeira|desperdicio|residuo|borras|dumpers|reprodutores|para gaseificar/;
 const raiz=w=>{w=w.length>4?w.replace(/(s|es)$/,''):w;return w.length>5?w.replace(/[aeo]$/,''):w};
 function buscaLocal(texto,lim=12){
  const ws=norm(texto).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOP.has(w)&&!/^\d+$/.test(w));
  if(!ws.length)return [];
  // cada palavra vira um grupo: ela mesma e o sinônimo da tabela (ex.: shampoo|xampu)
- const t=ws.map(w=>[...new Set([raiz(w),SIN[w]?raiz(SIN[w]):null].filter(Boolean))].join('|'));
+ const t=ws.map(w=>[...new Set([raiz(w),...(SIN[w]||'').split(' ').filter(Boolean).map(raiz)])].join('|'));
  const rx=t.map(a=>new RegExp('(^|[^a-z0-9])('+a+')[a-z]{0,3}([^a-z0-9]|$)'));
  const neg=t.map(a=>new RegExp('(^|[^a-z0-9])(nao|exceto|sem) ('+a+')'));
  const ini=t.map(a=>new RegExp('^[^a-z0-9]*('+a+')'));
+ const qn=norm(texto), fr=FRASE.filter(([r])=>r.test(qn)).map(f=>f[1]);
  const res=[];
  for(const it of idx){let s=0,hit=0;
+  if(fr.some(p=>it.c.startsWith(p)))s+=25;
   for(let k=0;k<t.length;k++){
    if(rx[k].test(it.leaf)){s+=3;hit++}else if(it.lv.some(x=>rx[k].test(x))){s+=1.5;hit++}
    if(rx[k].test(it.head))s+=2;          // a posição de 4 dígitos trata do produto
    if(ini[k].test(it.head))s+=3;         // e começa por ele ("Café, mesmo torrado")
    if(it.lv.some(x=>neg[k].test(x)))s-=3; // "Café não torrado"
-   if(DICA[ws[k]]&&it.c.startsWith(DICA[ws[k]]))s+=10;
+   if(DICA[ws[k]]&&it.c.startsWith(DICA[ws[k]]))s+=k===0?10:4; // a 1ª palavra é o produto ("chocolate ao leite")
   }
   if(!hit)continue;
   if(PEN.test(it.all))s-=5;
