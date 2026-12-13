@@ -17,6 +17,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from collections import Counter
@@ -48,21 +49,41 @@ def baixar(url, destino):
     )
 
 
+# fontes que bloqueiam acesso de fora do Brasil (o robô do GitHub roda nos EUA):
+# cada download bem-sucedido renova uma cópia guardada no repositório, usada quando o site não responde
+GUARDAR = {"cest.html": "cest", "l10485.htm": "mono"}
+GUARDADAS = RAIZ / "fontes-guardadas"
 SECAO = {"ncm.json": "ncm", "cest.html": "cest", "l10485.htm": "mono", **{f"mg{i}.html": "mg" for i in range(3, 8)}}
+
+
+GUARDADAS_USADAS = {}
 
 
 def baixar_tudo():
     """Baixa as fontes. Devolve as seções cuja fonte não respondeu (ex.: site que bloqueia acesso de fora do Brasil)."""
     FONTES.mkdir(exist_ok=True)
     falhas = set()
+    datas_p = GUARDADAS / "datas.json"
+    datas = json.loads(datas_p.read_text(encoding="utf-8")) if datas_p.exists() else {}
     for nome, url in URLS.items():
         if SECAO[nome] in falhas:
             continue
         try:
             baixar(url, FONTES / nome)
+            if nome in GUARDAR:
+                GUARDADAS.mkdir(exist_ok=True)
+                shutil.copyfile(FONTES / nome, GUARDADAS / nome)
+                datas[nome] = HOJE.isoformat()
         except subprocess.CalledProcessError:
+            if nome in GUARDAR and (GUARDADAS / nome).exists():
+                print(f"Aviso: {url} não respondeu; usando a cópia guardada de {datas.get(nome, '?')}")
+                shutil.copyfile(GUARDADAS / nome, FONTES / nome)
+                GUARDADAS_USADAS[GUARDAR[nome]] = datas.get(nome, "")
+                continue
             print(f"Aviso: não consegui baixar {url}")
             falhas.add(SECAO[nome])
+    if datas:
+        datas_p.write_text(json.dumps(datas, indent=1), encoding="utf-8")
     try:
         baixar(SPED, FONTES / "sped_versoes.xml")
         meta = html.unescape((FONTES / "sped_versoes.xml").read_text(encoding="utf-8"))
@@ -451,6 +472,7 @@ def main():
     dados["fontes"]["reforma"] = f"Calculadora de Tributos da Receita Federal (banco {reforma['versao']}), LC 214/2025"
     dados["antigos"], dados["semPar"] = marcar_antigos(dados)
     dados["mantidas"] = {sec: anterior.get("atualizadas", {}).get(sec, anterior.get("gerado")) for sec in sorted(falhas)}
+    dados["mantidas"].update({sec: d for sec, d in GUARDADAS_USADAS.items() if sec not in falhas})
     dados["atualizadas"] = {sec: (dados["mantidas"][sec] if sec in falhas else HOJE.isoformat()) for sec in ("ncm", "cest", "mg", "mono", "reforma")}
     SAIDA.write_text(json.dumps(dados, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("gravado", SAIDA, round(SAIDA.stat().st_size / 1024), "KB")

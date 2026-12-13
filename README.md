@@ -14,6 +14,8 @@ Ferramenta de apoio: confirmar com o contador antes de emitir notas.
 ## Robô de atualização
 O GitHub Actions (`.github/workflows/atualizar.yml`) roda todo dia às 06h40: baixa as fontes oficiais, monta a base, roda `scripts/conferir_base.py` (casos conhecidos e tamanhos) e só publica se tudo passar. O que mudou entra na própria página ("O que mudou nas últimas atualizações") e vira uma issue para conferência humana. Se algo falhar, nada é publicado e abre uma issue de falha.
 
+Duas fontes (CONFAZ e Planalto) recusam acesso de fora do Brasil, e o GitHub roda nos EUA. Para elas o robô usa a cópia em `fontes-guardadas/`, renovada sempre que a atualização roda de um computador no Brasil (`python -X utf8 scripts/montar_base.py --baixar` e commit). A página avisa quando uma seção está com leitura antiga.
+
 Página pública: https://habeisolucoes.github.io/consulta-tributaria/
 
 ## Como atualizar as tabelas à mão
