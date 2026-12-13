@@ -43,20 +43,36 @@ SPED_TAB = "http://www.sped.fazenda.gov.br/spedtabelas/wsconsulta/obterTabela.as
 def baixar(url, destino):
     print("baixando", destino.name)
     subprocess.run(
-        ["curl", "-sSfL", "--retry", "3", "--retry-delay", "10", "-m", "180", "-A", "Mozilla/5.0", "-o", str(destino), url],
+        ["curl", "-sSfL", "--retry", "2", "--retry-delay", "10", "--connect-timeout", "30", "-m", "180", "-A", "Mozilla/5.0", "-o", str(destino), url],
         check=True,
     )
 
 
+SECAO = {"ncm.json": "ncm", "cest.html": "cest", "l10485.htm": "mono", **{f"mg{i}.html": "mg" for i in range(3, 8)}}
+
+
 def baixar_tudo():
+    """Baixa as fontes. Devolve as seções cuja fonte não respondeu (ex.: site que bloqueia acesso de fora do Brasil)."""
     FONTES.mkdir(exist_ok=True)
+    falhas = set()
     for nome, url in URLS.items():
-        baixar(url, FONTES / nome)
-    baixar(SPED, FONTES / "sped_versoes.xml")
-    meta = html.unescape((FONTES / "sped_versoes.xml").read_text(encoding="utf-8"))
-    for tid, arq in (("162", "t162.txt"), ("164", "t164.txt")):
-        v = re.search(rf'<tabela id="{tid}"[^>]*versao="(\d+)"', meta).group(1)
-        baixar(SPED_TAB.format(id=tid, v=v), FONTES / arq)
+        if SECAO[nome] in falhas:
+            continue
+        try:
+            baixar(url, FONTES / nome)
+        except subprocess.CalledProcessError:
+            print(f"Aviso: não consegui baixar {url}")
+            falhas.add(SECAO[nome])
+    try:
+        baixar(SPED, FONTES / "sped_versoes.xml")
+        meta = html.unescape((FONTES / "sped_versoes.xml").read_text(encoding="utf-8"))
+        for tid, arq in (("162", "t162.txt"), ("164", "t164.txt")):
+            v = re.search(rf'<tabela id="{tid}"[^>]*versao="(\d+)"', meta).group(1)
+            baixar(SPED_TAB.format(id=tid, v=v), FONTES / arq)
+    except (subprocess.CalledProcessError, AttributeError):
+        print("Aviso: não consegui baixar as tabelas do SPED")
+        falhas.add("mono")
+    return falhas
 
 
 def texto(s):
@@ -384,14 +400,33 @@ def marcar_antigos(dados):
 
 
 def main():
+    falhas = set()
     if "--baixar" in sys.argv:
-        baixar_tudo()
-        baixar_reforma()
-    ncm, ncm_meta = montar_ncm()
-    cest = montar_cest()
-    st, escala, ambitos = montar_mg()
-    mono, an1, an2 = montar_mono()
-    reforma = montar_reforma()
+        falhas = baixar_tudo()
+        try:
+            baixar_reforma()
+        except (subprocess.CalledProcessError, ValueError, KeyError):
+            print("Aviso: não consegui baixar o banco da Calculadora da Receita")
+            falhas.add("reforma")
+    anterior = json.loads(SAIDA.read_text(encoding="utf-8")) if falhas else {}
+    if falhas and not anterior:
+        sys.exit("Fonte fora do ar e não há base anterior para reaproveitar")
+    for sec in sorted(falhas):
+        print(f"Seção '{sec}': mantida a versão anterior (fonte fora do alcance)")
+    if "ncm" in falhas:
+        ncm, ncm_meta = anterior["ncm"], None
+    else:
+        ncm, ncm_meta = montar_ncm()
+    cest = anterior["cest"] if "cest" in falhas else montar_cest()
+    if "mg" in falhas:
+        st, escala, ambitos = (anterior["mg"][k] for k in ("st", "escala", "ambitos"))
+    else:
+        st, escala, ambitos = montar_mg()
+    if "mono" in falhas:
+        mono, an1, an2 = (anterior["mono"][k] for k in ("sped", "autopecas1", "autopecas2"))
+    else:
+        mono, an1, an2 = montar_mono()
+    reforma = anterior["reforma"] if "reforma" in falhas else montar_reforma()
     # conferências de segurança
     dup = [c for c, n in Counter(r[0] for r in cest).items() if n > 1]
     assert not dup, f"CEST duplicado: {dup}"
@@ -402,7 +437,7 @@ def main():
     dados = dict(
         gerado=HOJE.isoformat(),
         fontes=dict(
-            ncm=f"Tabela NCM do Siscomex – {ncm_meta['vigencia']} ({ncm_meta['ato']})",
+            ncm=f"Tabela NCM do Siscomex – {ncm_meta['vigencia']} ({ncm_meta['ato']})" if ncm_meta else anterior["fontes"]["ncm"],
             cest="Convênio ICMS 142/2018 (CONFAZ), texto compilado",
             mg="RICMS/MG 2023, Anexo VII, Partes 2 e 3 (SEF/MG)",
             mono="EFD-Contribuições, tabelas 4.3.10 e 4.3.11 (SPED/Receita Federal) e Lei 10.485/2002, Anexos I e II",
@@ -415,6 +450,8 @@ def main():
     )
     dados["fontes"]["reforma"] = f"Calculadora de Tributos da Receita Federal (banco {reforma['versao']}), LC 214/2025"
     dados["antigos"], dados["semPar"] = marcar_antigos(dados)
+    dados["mantidas"] = {sec: anterior.get("atualizadas", {}).get(sec, anterior.get("gerado")) for sec in sorted(falhas)}
+    dados["atualizadas"] = {sec: (dados["mantidas"][sec] if sec in falhas else HOJE.isoformat()) for sec in ("ncm", "cest", "mg", "mono", "reforma")}
     SAIDA.write_text(json.dumps(dados, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("gravado", SAIDA, round(SAIDA.stat().st_size / 1024), "KB")
 

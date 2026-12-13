@@ -146,6 +146,8 @@ async function carregar(){
  idx=folhas.map(c=>{const cam=caminho(c);return {c,leaf:norm(cam.at(-1).d),all:norm(cam.map(x=>x.d).join(' '))}});
  $('#gerado').textContent=D.gerado.split('-').reverse().join('/');
  $('#fontes').innerHTML=Object.values(D.fontes).map(f=>`<li>${esc(f)}</li>`).join('');
+ const NOMES={ncm:'Tabela NCM',cest:'CEST (CONFAZ)',mg:'ST de MG',mono:'Monofásico',reforma:'Reforma'};
+ if(D.mantidas&&Object.keys(D.mantidas).length)$('#mudou').insertAdjacentHTML('beforebegin',`<div>Fonte fora do ar na última atualização, mantida a leitura anterior: ${Object.entries(D.mantidas).map(([k,v])=>esc(NOMES[k]+' ('+String(v).split('-').reverse().join('/')+')')).join(', ')}.</div>`);
  if(D.mudancas&&D.mudancas.length)$('#mudou').innerHTML=`<details><summary style="cursor:pointer">O que mudou nas últimas atualizações</summary><ul>${D.mudancas.slice(0,10).map(m=>`<li>${esc(m.data.split('-').reverse().join('/'))}: ${esc(m.texto)}</li>`).join('')}</ul></details>`;
  $('#carga').hidden=true;
 }
