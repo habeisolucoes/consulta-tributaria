@@ -109,6 +109,21 @@ footer ul{margin:6px 0 0;padding-left:20px}
 .carreg i{display:block;height:100%;background:var(--roxo);width:0}
 #hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #hist button{background:transparent;border:1px solid var(--linha);color:var(--ink);font-weight:500;font-size:13px;min-height:36px;padding:0 10px}
+.pop{border:2px solid var(--roxo);border-radius:14px;padding:16px;margin-top:10px;background:light-dark(#FBF6FE,#221829)}
+.pop h3{margin:0 0 2px;font-size:18px;display:flex;align-items:center;gap:8px}
+.emo{font-size:30px;line-height:1}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px;margin-top:14px}
+.cat{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:14px 10px;color:var(--ink);font-weight:600;font-size:15px;line-height:1.25;text-align:center;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.cat .emo{font-size:42px}
+.cat:hover{border-color:var(--roxo)}
+#guia{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.55);font-weight:600;font-size:15px;margin-top:14px;min-height:44px}
+#guia:hover{border-color:#fff}
+.dt-exp{display:block;font-size:12.5px;color:var(--sub);line-height:1.35;margin-top:2px}
+.dica-nota{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;margin-top:16px}
+.dica-nota svg{width:170px;height:auto;display:block}
+.dica-nota h2{margin-bottom:6px}
+.dica-nota p{margin:6px 0}
+@media(max-width:600px){.dica-nota{grid-template-columns:minmax(0,1fr)}.dica-nota svg{width:100%;max-width:300px}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.op,.ex button{transition:border-color .15s,background .15s}}
 </style>
@@ -129,8 +144,9 @@ footer ul{margin:6px 0 0;padding-left:20px}
    <button type="button" data-q="2309.10.00">2309.10.00</button>
    <button type="button" data-q="Shampoo anticaspa 200 ml">Shampoo anticaspa</button>
    <button type="button" data-q="Cerveja lata 350 ml">Cerveja lata</button>
-   <button type="button" data-q="Pastilha de freio para carro">Pastilha de freio</button>
+   <button type="button" data-q="Capinha de celular">Capinha de celular</button>
   </div>
+  <button type="button" id="guia" data-guia="1">Não sabe o nome do produto? Escolha pela categoria</button>
   <div id="hist" aria-label="Consultas recentes"></div>
  </div>
 </header>
@@ -139,7 +155,24 @@ footer ul{margin:6px 0 0;padding-left:20px}
 <main class="band">
  <div class="in">
   <div id="carga" class="card"><p>Carregando as tabelas oficiais…</p><div class="carreg"><i id="barra"></i></div><p class="sub" id="bytes"></p></div>
-  <div id="saida"><ol class="passos"><li><b>Digite</b> o NCM ou o nome do produto</li><li><b>Escolha</b> a descrição que é o seu produto</li><li><b>Veja</b> CEST, CSOSN, CFOP, PIS/COFINS e IBS/CBS</li></ol></div>
+  <div id="saida"><ol class="passos"><li><b>Digite</b> o NCM ou o nome do produto</li><li><b>Escolha</b> a descrição que é o seu produto</li><li><b>Veja</b> CEST, CSOSN, CFOP, PIS/COFINS e IBS/CBS</li></ol>
+   <div class="card dica-nota"><svg viewBox="0 0 220 260" role="img" aria-label="Desenho de uma nota fiscal com a coluna NCM/SH destacada">
+<rect x="4" y="4" width="212" height="252" rx="10" fill="#fff" stroke="#CFC4DA" stroke-width="2"/>
+<rect x="18" y="18" width="70" height="10" rx="3" fill="#A625D6"/><text x="150" y="27" font-size="11" font-weight="700" fill="#14101A" font-family="Geist,system-ui,sans-serif">DANFE</text>
+<rect x="18" y="38" width="184" height="6" rx="3" fill="#E8E1EF"/><rect x="18" y="50" width="130" height="6" rx="3" fill="#E8E1EF"/>
+<text x="18" y="80" font-size="9" fill="#5B5266" font-family="Geist,system-ui,sans-serif">DADOS DOS PRODUTOS</text>
+<rect x="104" y="86" width="64" height="150" rx="6" fill="#B3FA14"/>
+<text x="22" y="100" font-size="9" font-weight="700" fill="#14101A" font-family="Geist,system-ui,sans-serif">DESCRIÇÃO</text>
+<text x="110" y="100" font-size="9" font-weight="700" fill="#14101A" font-family="Geist,system-ui,sans-serif">NCM/SH</text>
+<text x="176" y="100" font-size="9" font-weight="700" fill="#14101A" font-family="Geist,system-ui,sans-serif">QTD</text>
+<g font-size="9" fill="#14101A" font-family="Geist Mono,ui-monospace,monospace">
+<rect x="22" y="114" width="72" height="6" rx="3" fill="#E8E1EF"/><text x="110" y="121">85183000</text><text x="182" y="121">10</text>
+<rect x="22" y="138" width="60" height="6" rx="3" fill="#E8E1EF"/><text x="110" y="145">39269090</text><text x="182" y="145">25</text>
+<rect x="22" y="162" width="76" height="6" rx="3" fill="#E8E1EF"/><text x="110" y="169">85444200</text><text x="182" y="169">40</text>
+<rect x="22" y="186" width="54" height="6" rx="3" fill="#E8E1EF"/><text x="110" y="193">70071900</text><text x="182" y="193">30</text></g>
+</svg><div><h2>Dica: o NCM já vem na nota de compra</h2>
+    <p>Comprou de um fornecedor ou de um importador? Na nota fiscal que veio com a mercadoria, a lista de produtos tem a coluna <b>NCM/SH</b>. Digite esse número aqui: é o jeito mais seguro.</p>
+    <p class="sub">Não tem a nota? Digite o nome do produto do jeito que você chama, por exemplo “capinha de celular” ou “fone bluetooth”. Se não souber o nome, <button class="lnk" type="button" data-guia="1">escolha pela categoria</button>.</p></div></div></div>
  </div>
 </main>
 
@@ -257,11 +290,102 @@ function buscaLocal(texto,lim=12){
  return res.sort((a,b)=>b.s-a.s||a.c.localeCompare(b.c)).slice(0,lim).map(r=>r.c);
 }
 
+
+// ---------- nomes do dia a dia (muitos produtos importados) ----------
+// cada item: nome, emoji, categoria, apelidos (sem acento), pergunta e opções [texto, NCM]. Só NCMs conferidos na tabela.
+const CATS={cel:['📱','Celular e eletrônicos'],casa:['🏠','Casa e cozinha'],luz:['💡','Iluminação e tomadas'],beleza:['💄','Beleza e acessórios'],roupa:['👜','Roupas, bolsas e calçados'],brinq:['🧸','Brinquedos'],escr:['✏️','Escritório e escola']};
+const POP=[
+ {n:'Capinha de celular',x:['tablet','notebook'],e:'📱',c:'cel',p:['capinha','capinhas','capa de celular','capa para celular','capa celular','case de celular','case celular','case iphone','capa iphone','capinha iphone','capa de iphone'],q:'Como ela é?',op:[['Encaixa no celular (plástico, silicone, acrílico)','39269090',''],['Tipo carteira, com tampa, de plástico, couro sintético ou tecido','42023200'],['Tipo carteira, de couro legítimo','42023100']]},
+ {n:'Película de celular',e:'🛡️',c:'cel',p:['pelicula','peliculas','pelicula de vidro','pelicula 3d','pelicula de celular','protetor de tela','vidro temperado'],q:'Do que ela é feita?',op:[['Vidro (película de vidro, 3D, 9D)','70071900',''],['Plástico ou hidrogel (fina e flexível)','39199090']]},
+ {n:'Carregador de celular',e:'🔌',c:'cel',p:['carregador','carregadores','carregador de celular','fonte de celular','carregador turbo','carregador veicular','carregador usb','carregador de tomada'],op:[['Carregador de tomada ou de carro','85044010','21.037.00']]},
+ {n:'Carregador portátil (power bank)',e:'🔋',c:'cel',p:['power bank','powerbank','carregador portatil','bateria externa','bateria portatil'],op:[['Bateria portátil de lítio','85076000']]},
+ {n:'Cabo USB, tipo C ou HDMI',e:'〰️',c:'cel',p:['cabo usb','cabo de celular','cabo carregador','cabo tipo c','cabo lightning','cabo de dados','cabo hdmi','cabo v8','cabo usb c'],op:[['Cabo com conector nas pontas','85444200','12.007.00']]},
+ {n:'Fone de ouvido',e:'🎧',c:'cel',p:['fone','fones','fone de ouvido','fones de ouvido','fone bluetooth','fone sem fio','airpods','airdots','headset','headphone','earphone','fone gamer'],op:[['Fone com fio ou sem fio (bluetooth), com ou sem microfone','85183000','21.057.00']]},
+ {n:'Caixa de som',e:'🔊',c:'cel',p:['caixa de som','caixinha de som','caixa bluetooth','caixa de som bluetooth','som bluetooth','alto falante','speaker'],q:'Quantos alto-falantes ela tem?',op:[['Um só alto-falante','85182100','21.057.00'],['Mais de um alto-falante','85182200','21.057.00']]},
+ {n:'Mouse',e:'🖱️',c:'cel',p:['mouse','mouses','mouse gamer','mouse sem fio'],op:[['Mouse com ou sem fio','84716053','21.031.00']]},
+ {n:'Teclado de computador',e:'⌨️',c:'cel',p:['teclado','teclados','teclado gamer','teclado bluetooth','teclado sem fio'],op:[['Teclado com ou sem fio','84716052','21.031.00']]},
+ {n:'Pendrive',e:'💾',c:'cel',p:['pendrive','pen drive','pendrives'],op:[['Pendrive','85235190']]},
+ {n:'Cartão de memória',e:'🗂️',c:'cel',p:['cartao de memoria','micro sd','microsd','cartao sd','cartao micro sd'],op:[['Cartão de memória (SD, micro SD)','85235110','21.062.00']]},
+ {n:'Tripé ou pau de selfie',e:'🤳',c:'cel',p:['tripe','tripes','pau de selfie','bastao de selfie','monope','suporte tripe'],op:[['Tripé, monopé ou pau de selfie','96200000']]},
+ {n:'Pote, copo ou prato de plástico',x:['vidro','ceramica','porcelana','inox','aluminio','madeira','metal','bambu','barro'],e:'🥡',c:'casa',p:['pote','potes','pote de plastico','pote hermetico','copo de plastico','copo plastico','prato de plastico','marmita','vasilha','tupperware','copo descartavel','prato descartavel'],q:'É descartável?',op:[['Não, é para usar muitas vezes (pote, marmita, prato, copo)','39241000','14.006.00'],['Sim, é descartável (copo, prato ou talher descartável)','39241000','14.006.01']]},
+ {n:'Organizador ou cesto de plástico',x:['vidro','ceramica','porcelana','inox','aluminio','madeira','metal','bambu','barro'],e:'🧺',c:'casa',p:['organizador','organizadores','caixa organizadora','cesto','cesto de roupa','cabide de plastico','porta treco','lixeira de plastico'],op:[['De plástico, para uso em casa','39249000','']]},
+ {n:'Garrafa ou copo térmico',e:'🧉',c:'casa',p:['garrafa termica','termica','copo termico','caneca termica','squeeze termico','stanley','garrafa termica inox'],op:[['Garrafa ou copo térmico (mantém a temperatura)','96170010']]},
+ {n:'Panela ou utensílio de metal',x:['ceramica','barro','vidro','pedra','ferro','cobre','silicone','plastico'],e:'🍳',c:'casa',p:['panela','panelas','frigideira','assadeira','forma de bolo','chaleira','leiteira','jogo de panelas','caldeirao'],q:'De que metal é?',op:[['Alumínio (inclusive antiaderente)','76151000',''],['Aço inox','73239300','']]},
+ {n:'Toalha de banho ou rosto',x:['papel','mesa','microfibra','poliester','piscina'],e:'🛁',c:'casa',p:['toalha','toalhas','toalha de banho','toalha de rosto','toalha de algodao'],op:[['De algodão, felpuda','63026000']]},
+ {n:'Ventilador',e:'🌀',c:'casa',p:['ventilador','ventiladores','ventilador de mesa','ventilador de coluna','ventilador de teto'],q:'Qual tipo? (até 125 W de potência)',op:[['De mesa','84145110','21.088.00'],['De coluna, de chão, de parede ou de teto','84145190','21.088.00']]},
+ {n:'Lâmpada LED',x:['incandescente','halogena','fluorescente','dicroica'],e:'💡',c:'luz',p:['lampada','lampadas','lampada led','lampada de led','lampadas led'],op:[['Lâmpada ou tubo de LED','85395200','09.005.00']]},
+ {n:'Luminária ou abajur',e:'🛋️',c:'luz',p:['luminaria','luminarias','abajur','arandela','plafon','pendente','luminaria de mesa','luminaria led'],q:'Para que lâmpada ela é feita?',op:[['Só para LED (o LED já vem nela)','94054200','21.125.00'],['Para outros tipos de lâmpada','94054900','21.125.00']]},
+ {n:'Adaptador de tomada (benjamim, T)',e:'🔌',c:'luz',p:['adaptador de tomada','benjamim','adaptador t','plug adaptador','adaptador universal','adaptador de plug'],op:[['Adaptador de tomada','85366990','12.004.00']]},
+ {n:'Extensão elétrica',e:'➰',c:'luz',p:['extensao','extensao eletrica','extensoes','regua de tomadas'],op:[['Fio com tomadas na ponta','85444200']]},
+ {n:'Lanterna',e:'🔦',c:'luz',p:['lanterna','lanternas','lanterna led','lanterna tatica'],op:[['Lanterna de mão (pilha ou bateria)','85131010']]},
+ {n:'Bijuteria (brinco, colar, pulseira, anel)',x:['prata 925','ouro 18k','ouro 18','ouro 750','ouro maci'],e:'💍',c:'beleza',p:['bijuteria','bijuterias','bijou','brinco','brincos','colar','colares','pulseira','pulseiras','anel','aneis','tornozeleira','piercing','gargantilha'],q:'Do que é feita? (não é ouro nem prata de verdade)',op:[['Metal comum, mesmo dourado ou prateado','71171900'],['Outro material (plástico, miçanga, resina, tecido)','71179000']]},
+ {n:'Óculos de sol',e:'🕶️',c:'beleza',p:['oculos de sol','oculos escuro','oculos escuros'],op:[['Óculos de sol','90041000']]},
+ {n:'Pincel de maquiagem',e:'🖌️',c:'beleza',p:['pincel de maquiagem','pinceis de maquiagem','pincel maquiagem','kit de pinceis','kit pincel'],op:[['Pincel de maquiagem','96032900','20.057.00']]},
+ {n:'Cílios postiços',e:'👁️',c:'beleza',p:['cilios','cilios posticos','cilio postico','cilios postico'],op:[['De fibra sintética','67041900']]},
+ {n:'Esmalte',e:'💅',c:'beleza',p:['esmalte','esmaltes','esmalte em gel','base para unha'],op:[['Esmalte e produtos para unhas','33043000','20.012.00']]},
+ {n:'Secador, chapinha ou modelador',e:'💇',c:'beleza',p:['secador','secador de cabelo','chapinha','prancha de cabelo','babyliss','modelador de cachos','escova secadora','escova rotativa'],q:'Qual é?',op:[['Secador de cabelo','85163100','21.102.00'],['Chapinha, babyliss, escova secadora','85163200','21.103.00']]},
+ {n:'Máquina de cabelo, barbeador ou depilador',e:'✂️',c:'beleza',p:['maquina de cortar cabelo','maquininha de cabelo','maquina de cabelo','cortador de cabelo','aparador de cabelo','barbeador','barbeador eletrico','depilador','depilador eletrico'],q:'Qual é?',op:[['Máquina de cortar cabelo','85102000','21.087.00'],['Barbeador elétrico','85101000','21.087.00'],['Depilador elétrico','85103000','21.087.00']]},
+ {n:'Mochila',e:'🎒',c:'roupa',p:['mochila','mochilas','mochila escolar'],q:'Do que é feita por fora?',op:[['Tecido, plástico ou couro sintético','42029200'],['Couro legítimo','42029100']]},
+ {n:'Bolsa',e:'👜',c:'roupa',p:['bolsa','bolsas','bolsa feminina','bolsa de mao','bolsa tiracolo','bolsa de ombro'],q:'Do que é feita por fora?',op:[['Couro legítimo','42022100'],['Plástico ou couro sintético','42022210'],['Tecido','42022220']]},
+ {n:'Carteira',e:'👛',c:'roupa',p:['carteira','carteiras','porta cartao','porta cartoes','carteira masculina','carteira feminina'],q:'Do que é feita por fora?',op:[['Couro legítimo','42023100'],['Plástico, couro sintético ou tecido','42023200']]},
+ {n:'Camiseta',x:['social','camisa','regata'],e:'👕',c:'roupa',p:['camiseta','camisetas','blusinha','t shirt','tshirt','baby look','camiseta dry fit'],q:'Qual é o tecido? (veja a etiqueta)',op:[['Algodão (todo ou a maior parte)','61091000'],['Outro (poliéster, viscose, dry fit)','61099000']]},
+ {n:'Chinelo de dedo',x:['couro','tecido'],e:'🩴',c:'roupa',p:['chinelo','chinelos','chinelo de dedo','havaianas','sandalia de dedo'],op:[['De borracha ou plástico, com a tira presa por pinos na sola','64022000']]},
+ {n:'Pelúcia',e:'🧸',c:'brinq',p:['pelucia','pelucias','bicho de pelucia','ursinho','urso de pelucia','ursinho de pelucia'],op:[['Bichinho ou personagem com enchimento','95030031']]},
+ {n:'Boneca ou boneco',e:'🪆',c:'brinq',p:['boneca','bonecas','boneco','bonecos'],q:'Como é?',op:[['Pessoa, sem pilha nem motor','95030022'],['Pessoa, com pilha, motor ou corda','95030021'],['Bicho ou personagem que não é gente, sem enchimento','95030039']]},
+ {n:'Caderno',e:'📓',c:'escr',p:['caderno','cadernos','caderno espiral','caderno universitario'],op:[['Caderno','48202000','19.021.00']]},
+ {n:'Caneta esferográfica',x:['marca texto','marcador','canetinha','hidrografica','tinteiro','tinta'],e:'🖊️',c:'escr',p:['caneta','canetas','caneta esferografica','caneta bic'],op:[['Caneta esferográfica (de bolinha)','96081000','19.027.00']]},
+ {n:'Régua, prancheta ou pasta de plástico',x:['vidro','ceramica','porcelana','inox','aluminio','madeira','metal','bambu','barro'],e:'📏',c:'escr',p:['regua','reguas','prancheta','pasta plastica','pasta de plastico','pasta catalogo'],op:[['Artigo escolar ou de escritório de plástico','39261000','19.004.00']]},
+];
+// acha o item pelo apelido mais longo que aparece no texto (palavra inteira)
+function popDo(q){
+ const t=' '+norm(q).replace(/[^a-z0-9]+/g,' ').trim()+' ';let melhor=null,tam=0;
+ POP.forEach((x,i)=>{if((x.x||[]).some(w=>t.includes(' '+w)))return;for(const a of x.p)if(a.length>tam&&t.includes(' '+a+' ')){melhor=i;tam=a.length}});
+ return melhor;
+}
+function popCard(i){
+ const x=POP[i];
+ return `<div class="pop"><h3><span class="emo" aria-hidden="true">${x.e}</span>${esc(x.n)}</h3>
+  <p class="sub">${x.op.length>1?esc(x.q):'NCM mais usado para este produto:'}</p>
+  ${x.op.map(([l,c,ce],k)=>`<button class="op" data-ncm="${c}" data-pop-op="${i}-${k}"><b>${esc(l)}</b><div class="sub"><span class="cod">${fmt(c)}</span> · ${esc(caminho(c).at(-1).d)}</div></button>`).join('')}
+  <p class="sub" style="margin:10px 0 0">Se tiver a nota de compra, confira se o NCM dela é o mesmo.</p></div>`;
+}
+const AJUDA=`<p class="sub" style="margin-top:16px">Não achou ou não entendeu as descrições? Veja o NCM na nota de compra do produto, <button class="lnk" type="button" data-guia="1">escolha pela categoria</button> ou pergunte ao seu contador.</p>`;
+function guia(cat){
+ estado={ncm:null,cest:null,cenario:'retido',ia:null,consulta:''};
+ if(!cat){
+  $('#saida').innerHTML=`<div class="card"><h2>Que tipo de produto é?</h2><p class="sub">Escolha a categoria. Depois a gente pergunta o que falta.</p>
+   <div class="cats">${Object.entries(CATS).map(([k,[e,n]])=>`<button class="cat" data-cat="${k}"><span class="emo" aria-hidden="true">${e}</span>${esc(n)}</button>`).join('')}</div>
+   <p class="sub" style="margin-top:16px">Não está em nenhuma? Digite o nome do produto lá em cima, do seu jeito, ou veja o NCM na nota de compra.</p></div>`;
+ }else{
+  const [e,n]=CATS[cat];
+  $('#saida').innerHTML=`<div class="card"><button class="lnk" type="button" data-guia="1">← Outras categorias</button>
+   <h2 style="margin-top:10px">${e} ${esc(n)}</h2><p class="sub">Qual destes é o seu produto?</p>
+   <div class="cats">${POP.map((x,i)=>x.c===cat?`<button class="cat" data-pop="${i}"><span class="emo" aria-hidden="true">${x.e}</span>${esc(x.n)}</button>`:'').join('')}</div>
+   <p class="sub" style="margin-top:16px">Não está na lista? Digite o nome do produto lá em cima ou veja o NCM na nota de compra.</p></div>`;
+ }
+ $('#saida').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+}
+// escolhe a opção do nome popular: guarda o nome para o título e já responde o CEST quando ele é certo
+const curta=(d,n=90)=>{d=d.replace(/[.:;]$/,'');return d.length>n?d.slice(0,n).replace(/\s+\S*$/,'')+'…':d};
+function usarPop(i,k){
+ const x=POP[i],[l,c,ce]=x.op[k];
+ estado.pop={ncm:c,n:x.n,l:x.op.length>1?l:''};
+ escolherNcm(c,ce);
+ document.querySelectorAll('[data-pop-op]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.popOp===i+'-'+k));
+}
+function abrirPop(i){
+ const x=POP[i];
+ estado={ncm:null,cest:null,cenario:'retido',ia:null,consulta:x.n};
+ $('#saida').innerHTML=`<div class="grid dois"><div class="card"><button class="lnk" type="button" data-cat="${x.c}">← Voltar para ${esc(CATS[x.c][1])}</button>${popCard(i)}</div>
+  <div id="det"><div class="card vazio">${x.op.length>1?'Responda a pergunta para ver como cadastrar.':''}</div></div></div>`;
+ if(x.op.length===1)usarPop(i,0);
+}
+
 // ---------- consulta ----------
 async function consultar(q){
  q=q.trim();if(!q)return;
  if(!D){$('#bytes').textContent='Aguarde: as tabelas ainda estão carregando.';return}
- estado={ncm:null,cest:null,cenario:'retido',ia:null,consulta:q};
+ estado={ncm:null,cest:null,cenario:'retido',ia:null,consulta:q,pop:null};
  guardarHist(q);
  const d=dig(q);
  if(/^[\d.\s-]+$/.test(q)&&d.length>=2){porNcm(d);return}
@@ -276,19 +400,22 @@ function porNcm(d){
 const opNcm=c=>{const cam=caminho(c);return `<button class="op" data-ncm="${c}"><span class="cod">${fmt(c)}</span> · ${esc(cam.at(-1).d)}<div class="sub">${esc(cam.slice(0,-1).map(x=>x.d).slice(-2).join(' › '))}</div></button>`};
 
 function porDescricao(q){
- const loc=buscaLocal(q);
+ const loc=buscaLocal(q), pi=popDo(q);
  $('#saida').innerHTML=`<div class="grid dois">
-  <div class="card"><h2>Possíveis NCMs</h2><p class="sub">Para “${esc(q)}”. Toque no que corresponde ao produto.</p>
+  <div class="card"><h2>Qual destes é o seu produto?</h2><p class="sub">Para “${esc(q)}”. ${pi!==null?'Encontramos pelo nome do dia a dia:':'Toque no que mais combina. A tabela oficial usa palavras técnicas: “capinha de celular”, por exemplo, aparece como “outras obras de plástico”.'}</p>
+   ${pi!==null?popCard(pi):''}
    <div id="iaArea" class="ia-box"></div>
-   <h3>Pela tabela oficial</h3>${loc.length?loc.map(opNcm).join(''):'<p class="sub">Nenhum termo encontrado na tabela. Tente outra palavra.</p>'}</div>
+   ${loc.length?(pi!==null?`<details style="margin-top:14px"><summary class="sub" style="cursor:pointer">Não é nenhum desses? Ver outras possibilidades na tabela oficial</summary>${loc.map(opNcm).join('')}</details>`:`<h3>Pela tabela oficial</h3>${loc.map(opNcm).join('')}`):pi!==null?'':'<p><b>Não encontramos esse nome na tabela.</b> Tente escrever de outro jeito (por exemplo “fone de ouvido” em vez da marca).</p>'}
+   ${AJUDA}</div>
   <div id="det"><div class="card vazio">Escolha um NCM para ver o CEST e a tributação.</div></div></div>`;
  pedirIA(q);
+ if(innerWidth<1000)$('#saida').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
 }
 
 function escolherNcm(n,cestSug){
  estado.ncm=n;
  const cs=cestsDo(n).filter(x=>!portaAPorta(x.cest));
- estado.cest=cestSug&&cestsDo(n).some(x=>x.cest===cestSug)?cestSug:cs.length===1?cs[0].cest:cs.length===0?'':null;
+ estado.cest=cestSug===''&&estado.pop?'':cestSug&&cestsDo(n).some(x=>x.cest===cestSug)?cestSug:cs.length===1?cs[0].cest:cs.length===0?'':null;
  if(!$('#det')){$('#saida').innerHTML='<div id="det"></div>'}
  document.querySelectorAll('[data-ncm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ncm===n));
  render();
@@ -375,20 +502,22 @@ function render(){
    <div class="seg" role="group" aria-label="Situação da empresa">
    <button data-cen="retido" aria-pressed="${estado.cenario==='retido'}">Compro com o ICMS-ST já pago (o mais comum)</button>
    <button data-cen="fab" aria-pressed="${estado.cenario==='fab'}">Eu fabrico</button>
-   <button data-cen="terc" aria-pressed="${estado.cenario==='terc'}">Eu retenho o ST na venda</button></div></div>`:'';
- const linha=(t,v)=>`<div><dt>${t}</dt><dd>${v}</dd></div>`;
+   <button data-cen="terc" aria-pressed="${estado.cenario==='terc'}">Eu retenho o ST na venda</button></div>
+   <p class="sub">Não sabe? Se você compra de um fornecedor e só revende, normalmente é a primeira opção.</p></div>`:'';
+ const linha=(t,v,x)=>`<div><dt>${t}${x?`<span class="dt-exp">${x}</span>`:''}</dt><dd>${v}</dd></div>`;
  const resumoHtml=pend?'':`${cenarios}<h2 class="tit-res">Como cadastrar no Simples Nacional (MG)</h2>
+  <p class="sub">Copie estes códigos para o cadastro do produto no seu sistema de vendas. Na dúvida, toque em “Copiar resumo” e mande para o seu contador.</p>
   <dl class="resumo">
-   ${linha('CEST',c?`${esc(c)} <small>${esc(escolhido?escolhido.desc:'')}</small>${cs.length>1?' <button class="lnk" data-trocar="1">trocar</button>':''}`:`Sem CEST${cs.length?' <button class="lnk" data-trocar="1">trocar</button>':''}`)}
-   ${linha('CSOSN',csosn)}
-   ${linha('CFOP (venda em MG)',cfop)}
-   ${linha('PIS/COFINS',mono.length?'CST 04 – monofásico <small>separar como monofásico no PGDAS-D</small>':'CST padrão do contador <small>é comum 49 ou 99</small>')}
-   ${linha('IBS/CBS (a partir de 2027)',rfTxt)}
+   ${linha('CEST',c?`${esc(c)} <small>${esc(escolhido?curta(escolhido.desc,110):'')}</small>${cs.length>1?' <button class="lnk" data-trocar="1">trocar</button>':''}`:`Sem CEST${cs.length?' <button class="lnk" data-trocar="1">trocar</button>':''}`,'Código de produtos com substituição tributária. Sem CEST, o campo fica em branco.')}
+   ${linha('CSOSN',csosn,'Código do ICMS para empresas do Simples Nacional.')}
+   ${linha('CFOP (venda em MG)',cfop,'Código do tipo de venda, que vai na nota.')}
+   ${linha('PIS/COFINS',mono.length?'CST 04 – monofásico <small>separar como monofásico no PGDAS-D</small>':'CST padrão do contador <small>é comum 49 ou 99</small>','Impostos federais. Monofásico quer dizer que o fabricante já pagou.')}
+   ${linha('IBS/CBS (a partir de 2027)',rfTxt,'Novos impostos da Reforma Tributária.')}
   </dl>
   ${sm.s==='st'&&estado.cenario==='retido'?'<p class="sub">No PGDAS-D, declare essa receita como <b>com substituição tributária</b>.</p>':''}
   ${alertas.length?`<ul class="alertas">${alertas.map(a=>`<li>${a}</li>`).join('')}</ul>`:''}`;
  $('#det').innerHTML=`<div class="card">
-  <div class="prod"><span class="cod ncm-m">${fmt(n)}</span><div class="prod-d">${esc(curto?cam.at(-2).d.replace(/[.:;]$/,'')+' – '+cam.at(-1).d.toLowerCase():cam.at(-1).d)}</div>${curto?'':`<div class="sub">${esc(cam.at(-2)?cam.at(-2).d:'')}</div>`}</div>
+  <div class="prod"><span class="cod ncm-m">${fmt(n)}</span>${estado.pop&&estado.pop.ncm===n?`<div class="prod-d">${esc(estado.pop.n)}${estado.pop.l?` <span class="sub" style="font-weight:500">– ${esc(estado.pop.l.toLowerCase())}</span>`:''}</div><div class="sub">Na tabela oficial: ${esc(curta(cam.find(x=>x.c.length===4).d))}${cam.at(-1).c.length>4?' › '+esc(curta(cam.at(-1).d)):''}</div>`:`<div class="prod-d">${esc(curto?cam.at(-2).d.replace(/[.:;]$/,'')+' – '+cam.at(-1).d.toLowerCase():cam.at(-1).d)}</div>${curto?'':`<div class="sub">${esc(cam.at(-2)?cam.at(-2).d:'')}</div>`}`}</div>
   ${ia}
   ${pend?passoCest:resumoHtml}
   <div class="contador-res" role="note"><b>Confirme com o seu contador antes de emitir notas.</b> O enquadramento depende da descrição exata do produto e da situação da sua empresa. Confira também se o NCM é o mesmo da nota do fornecedor.</div>
@@ -462,9 +591,13 @@ $('#f').addEventListener('submit',e=>{e.preventDefault();consultar($('#q').value
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.q!==undefined){$('#q').value=b.dataset.q;consultar(b.dataset.q)}
- else if(b.dataset.ncm){estado.cenario='retido';escolherNcm(b.dataset.ncm,estado.ia&&estado.ia.ncm===b.dataset.ncm?estado.ia.cest:null)}
+ else if(b.dataset.popOp){estado.cenario='retido';const [i,k]=b.dataset.popOp.split('-').map(Number);usarPop(i,k)}
+ else if(b.dataset.ncm){estado.cenario='retido';estado.pop=null;escolherNcm(b.dataset.ncm,estado.ia&&estado.ia.ncm===b.dataset.ncm?estado.ia.cest:null)}
  else if(b.dataset.cest!==undefined){estado.cest=b.dataset.cest;render()}
  else if(b.dataset.trocar){estado.cest=null;render()}
+ else if(b.dataset.guia){guia()}
+ else if(b.dataset.cat){guia(b.dataset.cat)}
+ else if(b.dataset.pop!==undefined){abrirPop(+b.dataset.pop)}
  else if(b.dataset.cen){estado.cenario=b.dataset.cen;render()}
  else if(b.id==='copiar'){try{await navigator.clipboard.writeText(resumo());$('#copiado').textContent='Resumo copiado.'}catch{$('#copiado').textContent='Não foi possível copiar. Selecione o texto manualmente.'}}
 });
