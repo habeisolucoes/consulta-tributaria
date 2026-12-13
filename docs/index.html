@@ -459,8 +459,27 @@ document.addEventListener('click',async e=>{
  else if(b.id==='copiar'){try{await navigator.clipboard.writeText(resumo());$('#copiado').textContent='Resumo copiado.'}catch{$('#copiado').textContent='Não foi possível copiar. Selecione o texto manualmente.'}}
 });
 
+// ---------- campo que "digita" exemplos sozinho ----------
+(function digitarExemplos(){
+ const q=$('#q'), fixo='Ex.: 2309.10.00 ou ração para cachorro 15 kg';
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return; // quem pede menos movimento vê o texto fixo
+ const ex=['Ex.: ração para cachorro 15 kg','Ex.: 2203.00.00','Ex.: shampoo anticaspa','Ex.: 1101.00.10','Ex.: pastilha de freio','Ex.: café torrado 500 g'];
+ let i=0,n=0,apagando=false,t=null;
+ const passo=()=>{
+  if(document.activeElement===q||q.value){q.placeholder=fixo;t=setTimeout(passo,800);return}
+  const alvo=ex[i];
+  if(!apagando){n++;q.placeholder=alvo.slice(0,n)+'|';
+   if(n>=alvo.length){apagando=true;q.placeholder=alvo;t=setTimeout(passo,1600);return}
+   t=setTimeout(passo,70+Math.random()*60)}
+  else{n--;q.placeholder=alvo.slice(0,Math.max(n,5));
+   if(n<=5){apagando=false;n=5;i=(i+1)%ex.length;t=setTimeout(passo,350);return}
+   t=setTimeout(passo,30)}
+ };
+ n=5;passo();
+})();
+
 mostrarHist();
-carregar().then(()=>{$('#q').focus({preventScroll:true})})
+carregar().then(()=>{})
  .catch(()=>{$('#carga').innerHTML='<p>Não foi possível carregar as tabelas. Recarregue a página.</p>'});
 window.claude?.use?.('sample').then(s=>{sample=s}).catch(()=>{});
 }
