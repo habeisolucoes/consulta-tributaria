@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -49,6 +50,22 @@ def baixar(url, destino):
     )
 
 
+def baixar_ncm(url, destino, tentativas=3, espera=60):
+    """O Siscomex às vezes responde "sucesso" com uma página de manutenção ou vazia no lugar da tabela.
+    Tenta de novo e, se continuar, trata como fonte fora do ar (a base mantém a tabela anterior)."""
+    for i in range(1, tentativas + 1):
+        baixar(url, destino)
+        try:
+            if len(json.loads(destino.read_text(encoding="utf-8"))["Nomenclaturas"]) > 14000:
+                return
+        except (ValueError, KeyError, TypeError):
+            pass
+        print(f"Aviso: o Siscomex não devolveu a tabela NCM (tentativa {i} de {tentativas})")
+        if i < tentativas:
+            time.sleep(espera)
+    raise subprocess.CalledProcessError(1, url)
+
+
 # fontes que bloqueiam acesso de fora do Brasil (o robô do GitHub roda nos EUA):
 # cada download bem-sucedido renova uma cópia guardada no repositório, usada quando o site não responde
 GUARDAR = {"cest.html": "cest", "l10485.htm": "mono"}
@@ -69,7 +86,7 @@ def baixar_tudo():
         if SECAO[nome] in falhas:
             continue
         try:
-            baixar(url, FONTES / nome)
+            (baixar_ncm if nome == "ncm.json" else baixar)(url, FONTES / nome)
             if nome in GUARDAR:
                 GUARDADAS.mkdir(exist_ok=True)
                 shutil.copyfile(FONTES / nome, GUARDADAS / nome)
