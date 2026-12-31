@@ -105,6 +105,8 @@ details.mais>summary{cursor:pointer;font-weight:700;color:var(--roxo-t)}
 .seg button[aria-pressed=true]{background:var(--roxo);color:#fff;border-color:var(--roxo)}
 .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .acoes button{background:var(--roxo);color:#fff}
+.convite{margin-top:18px;padding:14px 16px;border:1px solid var(--linha);border-radius:12px;font-size:14.5px;line-height:1.55}
+.convite a{color:var(--roxo-t);font-weight:700}
 .acoes button.sec{background:transparent;color:var(--roxo-t);border:2px solid var(--roxo)}
 ul.chk{padding-left:20px;margin:8px 0 0;font-size:15px}
 .ia-box{margin-top:14px}
@@ -231,7 +233,7 @@ header.band h1{font-size:56px;font-weight:600;letter-spacing:-.035em;line-height
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const dig=s=>String(s).replace(/\D/g,'');
 const fmt=c=>c.length===8?`${c.slice(0,4)}.${c.slice(4,6)}.${c.slice(6)}`:c.length>4?`${c.slice(0,4)}.${c.slice(4)}`:c;
 const limpa=d=>String(d).replace(/^[-–\s]+/,'').replace(/:$/,'');
@@ -526,7 +528,7 @@ function render(){
  if(sm.s==='st'){csosn=cfgR[0];cfop=`${cfgR[1]} <small>(outro estado: ${cfgR[2]})</small>`}
  else if(sm.s==='ausente'||sm.s==='verificar'){csosn='<span class="conf">Confirmar com o contador</span>';cfop='<span class="conf">Confirmar com o contador</span>'}
  else{csosn=imune?'300':'102';cfop='5102 <small>(revenda) · 5101 (fabricação própria)</small>'}
- const rfTxt=princ.length?`Pode ter redução <small>${princ.map(i=>{const k=RC[i.cod];return esc(i.cod)+' – '+(k[1]==='410'?'imune':k[2]>=100?'alíquota zero':k[2]>0?'redução de '+String(k[2]).replace('.0','')+'%':'integral')}).join(' · ')}</small>`:'Normal <small>cClassTrib 000001 · CST 000</small>';
+ const rfTxt=princ.length?`Pode ter redução <small>${[...new Set(princ.map(i=>i.cod))].map(c=>{const k=RC[c];return esc(c)+' – '+(k[1]==='410'?'imune':k[2]>=100?'alíquota zero':k[2]>0?'redução de '+String(k[2]).replace('.0','')+'%':'integral')}).join(' · ')}</small>`:'Normal <small>cClassTrib 000001 · CST 000</small>';
  const alertas=[];
  if(escolhido&&escolhido.antigo)alertas.push(AVISO_ANTIGO);
  if(sm.s==='ausente')alertas.push('Este CEST não aparece na lista de substituição tributária de MG. Confirme com o contador se há ST.');
@@ -573,7 +575,8 @@ function render(){
   ${ia}
   ${pend?passoCest:resumoHtml}
   <div class="contador-res" role="note"><b>Confirme com o seu contador antes de emitir notas.</b> O enquadramento depende da descrição exata do produto e da situação da sua empresa. Confira também se o NCM é o mesmo da nota do fornecedor.</div>
-  ${pend?'':`<div class="acoes"><button id="copiar" type="button">Copiar resumo</button><span id="copiado" class="sub" role="status"></span></div>`}
+  ${pend?'':`<div class="acoes"><button id="copiar" type="button">Copiar resumo</button><span id="copiado" class="sub" role="status"></span></div>
+  <p class="convite">Cadastrar produto por produto dá trabalho. Nos sistemas da Hábeis, a classificação fiscal e as regras de IBS e CBS já ficam no cadastro dos produtos. A atualização automática dos impostos, pela iMendes, é contratada à parte. <a href="https://wa.me/5533984239190?text=Ol%C3%A1%21%20Vim%20pelo%20site%20da%20H%C3%A1beis%20%28consulta%20de%20NCM%29%20e%20quero%20saber%20como%20o%20sistema%20cuida%20do%20cadastro%20fiscal%20dos%20produtos." target="_blank" rel="noopener">Conversar com a Hábeis no WhatsApp</a></p>`}
   <details class="mais"><summary>Ver detalhes e base legal</summary>
    <ul class="cam">${cam.map((x,i)=>`<li style="--n:${i}"><b>${esc(fmt(x.c))}</b>${esc(x.d)}</li>`).join('')}</ul>
    <div class="blocos">
@@ -593,7 +596,7 @@ function resumo(){
  return [`Produto: ${estado.consulta}`,`NCM: ${fmt(n)} – ${cam.at(-1).d}`,`CEST: ${c===null?'A ESCOLHER (mais de uma opção)':c||'sem CEST'}`,
   c===null?'ICMS MG: depende do CEST':sm.s==='st'?`ICMS MG: com ST${sm.mva&&sm.mva!=='-'?` (MVA ${sm.mva}%)`:''} – CSOSN ${cen[0]} – CFOP ${cen[1]}`:(sm.s==='ausente'||sm.s==='verificar')?'ICMS MG: CONFERIR COM O CONTADOR':`ICMS MG: sem ST – CSOSN ${imune?'300':'102'} – CFOP revenda 5102 (fora de MG 6102) · fabricação própria 5101 (fora de MG 6101)`,
   mono.length?'PIS/COFINS: monofásico – CST 04 – segregar no PGDAS-D':'PIS/COFINS: normal no DAS',
-  `Reforma (IBS/CBS): ${rf.length?rf.map(i=>`cClassTrib ${i.cod}`).join(' ou '):'tributação normal (000001)'}${reformaDo(n).seletivo?' – Imposto Seletivo':''}`,
+  `Reforma (IBS/CBS): ${rf.length?[...new Set(rf.map(i=>i.cod))].map(c=>`cClassTrib ${c}`).join(' ou '):'tributação normal (000001)'}${reformaDo(n).seletivo?' – Imposto Seletivo':''}`,
   `Consulta Hábeis em ${new Date().toLocaleDateString('pt-BR')} (www.habeis.net). ATENÇÃO: resultado de apoio, CONFIRME COM O CONTADOR antes de emitir notas.`].join('\n');
 }
 
