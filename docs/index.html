@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700;800&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--roxo:#A625D6;--verde:#B3FA14;--escuro:#14101A;
---bg:light-dark(#F4F2F7,#14101A);--card:light-dark(#fff,#1E1726);--ink:light-dark(#14101A,#F1ECF6);--sub:light-dark(#5B5266,#B5AAC2);
+--bg:light-dark(#F7F7F8,#14101A);--card:light-dark(#fff,#1E1726);--ink:light-dark(#14101A,#F1ECF6);--sub:light-dark(#5B5266,#B5AAC2);
 --linha:light-dark(#E2DCE9,#332A3D);--roxo-t:light-dark(#8A1AB5,#D89AF5);--ok:light-dark(#11703A,#7FE0A6);--alerta:light-dark(#9A4A00,#FFB566);--alerta-bg:light-dark(#FFF4E5,#2E2112);--ok-bg:light-dark(#E8F7EE,#142A1D)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:16px}
+html{scroll-padding-top:100px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
 .band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .in{max-width:1240px;margin:0 auto}
@@ -133,15 +133,49 @@ footer ul{margin:6px 0 0;padding-left:20px}
 @media(max-width:600px){.dica-nota{grid-template-columns:minmax(0,1fr)}.dica-nota svg{width:100%;max-width:300px}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.op,.ex button{transition:border-color .15s,background .15s}}
+/* Mesmo visual do site (bloco 5, 2026-12-31) */
+.barra{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid rgba(11,10,16,.12);padding:0 max(5vw,16px);color:#14101A}
+.barra-in{max-width:1240px;margin:0 auto;min-height:84px;display:flex;align-items:center;gap:24px}
+.barra a,.barra summary{color:#1A1625;text-decoration:none;font-size:14px;font-weight:600;cursor:pointer}
+.barra .logo{display:flex;margin-right:auto}.barra .logo img{display:block;height:40px;width:auto}
+.barra nav{display:flex;align-items:center;gap:18px}.barra nav>a,.barra nav summary{display:inline-flex;align-items:center;min-height:44px}
+.barra nav>a:hover,.barra summary:hover,.barra [aria-current]{color:#A625D6}
+.barra summary{list-style:none}.barra summary::-webkit-details-marker{display:none}.barra .sols{position:relative}.barra .sols>summary::after{content:"";width:6px;height:6px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:-3px 0 0 8px}
+.barra .sols>div{position:absolute;top:100%;left:-16px;background:#fff;border:1px solid rgba(11,10,16,.12);border-radius:16px;padding:8px;width:216px;box-shadow:0 1px 2px rgba(11,10,16,.05),0 16px 40px rgba(11,10,16,.12)}
+.barra .sols>div a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px}.barra .sols>div a:hover{background:#F7F7F8}
+.barra .agendar{display:inline-flex;align-items:center;white-space:pre;min-height:44px;padding:0 16px;border-radius:8px;background:#A625D6;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}.barra .agendar:hover{background:#9320BF}
+.barra .movel{display:none}
+.barra a:focus-visible,.barra summary:focus-visible{outline:2px solid #A625D6;outline-offset:3px}
+@media(max-width:1100px){.barra-in{min-height:72px;gap:12px}.barra-in>nav{display:none}.barra .movel{display:block}
+.barra .movel>summary{width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(11,10,16,.12);border-radius:8px}
+.barra .movel>nav{position:absolute;left:0;right:0;top:100%;background:#fff;border-bottom:1px solid rgba(11,10,16,.12);padding:8px max(5vw,16px) 16px;flex-direction:column;align-items:stretch;gap:0;max-height:calc(100vh - 72px);overflow:auto}
+.barra .movel nav>a,.barra .movel .sols>summary{font-size:16px;min-height:48px;border-top:1px solid rgba(11,10,16,.08)}.barra .movel .sols>summary{border-top:0;display:flex}
+.barra .movel .sols>div{position:static;width:auto;border:0;box-shadow:none;padding:0 0 8px;display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.barra .agendar span{display:none}}
+.migalha{font-size:14px;color:#A9A3B8}.migalha a{color:#A9A3B8;text-decoration:none;display:inline-block;padding:4px 0}.migalha a:hover{text-decoration:underline}.migalha span{color:#fff}
+header.band{background:#0B0A10;padding-block:48px 56px}header.band p{color:#CFC9DA;margin-bottom:24px}
+header.band h1{font-size:56px;font-weight:600;letter-spacing:-.035em;line-height:1.04;text-wrap:balance;margin:16px 0}
+#ir{background:#A625D6;border-radius:8px;font-size:16px;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}#ir:hover{background:#9320BF}#q{border-radius:8px;font-size:16px}
+.ex button,#hist button{min-height:44px}#guia{border:1px solid rgba(255,255,255,.35);border-radius:8px;font-size:14px}
+#hist button{color:#fff;border-color:rgba(255,255,255,.35)}.chaves{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}.migalha a{padding:12px 0}
+.contador{background:#F7F7F8;color:#14101A;border-bottom:1px solid rgba(11,10,16,.12)}.contador .in{border-left:3px solid #E9A100;padding-left:16px}
+.card,.passos li,.cat{border-color:rgba(11,10,16,.12)}
+.empresa{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;border-top:1px solid var(--linha);margin-top:24px;padding-top:24px}.empresa a{color:var(--roxo-t);display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:700px){header.band{padding-block:32px 40px}header.band h1{font-size:40px}}
 </style>
 </head>
 <body>
+<div class="barra"><div class="barra-in">
+ <a class="logo" href="https://www.habeis.net/"><img src="https://static.wixstatic.com/media/9d3556_2c997504612b44c79654482f1187ffd0~mv2.png" alt="Hábeis Soluções" height="40"></a>
+ <nav aria-label="Menu do site"><details class="sols"><summary>Soluções</summary><div><a href="https://www.habeis.net/solucoes/gestao.html">Hábeis Gestão</a><a href="https://www.habeis.net/solucoes/agro.html">Hábeis Agro</a><a href="https://www.habeis.net/solucoes/food.html">Hábeis Food</a><a href="https://www.habeis.net/solucoes/pet.html">Hábeis Pet</a><a href="https://www.habeis.net/solucoes/clinicas.html">Hábeis Clínicas</a><a href="https://www.habeis.net/solucoes/agenda-e-quadras.html">Hábeis Agenda</a><a href="https://www.habeis.net/solucoes/saloes.html">Hábeis Salões</a><a href="https://www.habeis.net/solucoes/loja-virtual.html">Hábeis Shop</a></div></details><a href="https://www.habeis.net/#integracoes">Integrações</a><a href="https://chat.habeis.net/">Habeis Chat</a><a href="https://www.habeis.net/certificado-digital.html">Certificado digital</a><a href="https://www.habeis.net/reforma-tributaria.html" aria-current="true">Reforma Tributária</a><a href="https://www.habeis.net/noticias.html">Notícias</a></nav>
+ <a class="agendar" href="https://wa.me/5533984239190?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20H%C3%A1beis%20e%20quero%20agendar%20uma%20demonstra%C3%A7%C3%A3o." target="_blank" rel="noopener">Agendar<span> demonstração</span></a>
+ <details class="movel"><summary aria-label="Abrir ou fechar o menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav aria-label="Menu do site no celular"><details class="sols"><summary>Soluções</summary><div><a href="https://www.habeis.net/solucoes/gestao.html">Hábeis Gestão</a><a href="https://www.habeis.net/solucoes/agro.html">Hábeis Agro</a><a href="https://www.habeis.net/solucoes/food.html">Hábeis Food</a><a href="https://www.habeis.net/solucoes/pet.html">Hábeis Pet</a><a href="https://www.habeis.net/solucoes/clinicas.html">Hábeis Clínicas</a><a href="https://www.habeis.net/solucoes/agenda-e-quadras.html">Hábeis Agenda</a><a href="https://www.habeis.net/solucoes/saloes.html">Hábeis Salões</a><a href="https://www.habeis.net/solucoes/loja-virtual.html">Hábeis Shop</a></div></details><a href="https://www.habeis.net/#integracoes">Integrações</a><a href="https://chat.habeis.net/">Habeis Chat</a><a href="https://www.habeis.net/certificado-digital.html">Certificado digital</a><a href="https://www.habeis.net/reforma-tributaria.html" aria-current="true">Reforma Tributária</a><a href="https://www.habeis.net/noticias.html">Notícias</a></nav></details>
+</div></div>
 <header class="band">
  <div class="in">
-  <div class="topo"><a class="marca" href="https://www.habeis.net/"><i aria-hidden="true"></i>Hábeis Soluções</a><a class="volta" href="https://www.habeis.net/reforma-tributaria">← Reforma Tributária</a></div>
-  <span class="selo">Consulta grátis</span>
+  <div class="migalha"><a href="https://www.habeis.net/">Página inicial</a> / <a href="https://www.habeis.net/reforma-tributaria.html">Reforma Tributária</a> / <span>Consulta de NCM</span></div>
   <h1>Consulte a tributação do seu produto</h1>
-  <p>Digite o <b>NCM</b> ou o <b>nome do produto</b> e veja como cadastrar no Simples Nacional em Minas Gerais.</p>
+  <p>Digite o <b>NCM</b> ou o <b>nome do produto</b> e veja como cadastrar no Simples Nacional em Minas Gerais. É grátis.</p>
   <form id="f" autocomplete="off">
    <label for="q" class="sub" hidden>NCM ou descrição do produto</label>
    <input id="q" name="q" placeholder="Ex.: 2309.10.00 ou ração para cachorro 15 kg" aria-label="NCM ou descrição do produto">
@@ -186,10 +220,11 @@ footer ul{margin:6px 0 0;padding-left:20px}
 <footer class="band">
  <div class="in">
   <strong>Ferramenta de apoio ao cadastro, não é orientação tributária individual.</strong> Cobre ICMS em Minas Gerais, PIS/COFINS e IBS/CBS. Não cobre IPI, ICMS de outros estados nem isenções estaduais.
-  <div>As tabelas são atualizadas automaticamente a partir das fontes oficiais. Última atualização: <span id="gerado"></span>.</div>
+  <div>As tabelas são conferidas todo dia com as fontes oficiais. Última mudança: <span id="gerado"></span>.</div>
   <div id="mudou"></div>
   <details><summary style="cursor:pointer">Fontes oficiais usadas</summary><ul id="fontes"></ul></details>
  </div>
+<div class="in empresa"><div><b>HABEIS SOLUCOES EM SOFTWARE LTDA</b> · CNPJ 32.303.436/0001-46<br>Av. Getúlio Vargas, 800 – Sala 4 · Manhuaçu – MG · (33) 98423-9190 · contato@habeis.net</div><a href="https://www.habeis.net/politica-de-privacidade.html">Política de Privacidade</a></div>
 </footer>
 
 <script>
